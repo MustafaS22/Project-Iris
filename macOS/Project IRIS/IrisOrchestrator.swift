@@ -305,7 +305,8 @@ final class IrisOrchestrator: ObservableObject {
             if floatingActive { speakFloatingReply(confirmation) }
             return
         }
-        if !computer.running, mention.creation == nil, AgentPolicy.shouldDeploy(text, explicit: mention.agent, contextual: !shared.isEmpty || !mention.connectors.isEmpty),
+        let canDelegateCreation = mention.creation == nil || (mention.agent && mention.creation != .image)
+        if !computer.running, canDelegateCreation, AgentPolicy.shouldDeploy(text, explicit: mention.agent, contextual: !shared.isEmpty || !mention.connectors.isEmpty),
            mention.agent || !floatingActive || !ScreenQuestionPolicy.wantsSnapshot(text) {
             do { try deployAgent(mention: mention, task: mention.text, typed: typed, shared: shared, origin: conversationID) }
             catch { self.error = error.localizedDescription }

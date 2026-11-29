@@ -22,7 +22,7 @@ enum KnowledgeSource: String, Codable, CaseIterable {
 }
 
 enum FishVoice: String, CaseIterable, Identifiable {
-    case simonne, ananya, tamanna
+    case simonne, ananya, tamanna, surya, kratos
 
     var id: String { rawValue }
     var title: String { rawValue.capitalized }

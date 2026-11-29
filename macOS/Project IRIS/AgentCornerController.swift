@@ -20,6 +20,7 @@ import Combine
     private let peek = AgentPeekModel()
     private var panel: NSPanel?
     private var timer: Timer?
+    private var activity: AnyCancellable?
     private var gesture = AgentCornerGesture()
     private var entered: TimeInterval?
     private var visibleUntil: TimeInterval = 0
@@ -27,9 +28,37 @@ import Combine
     private var collapseAfter: TimeInterval?
     init(iris: IrisOrchestrator) {
         self.iris = iris
-        timer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in Task { @MainActor [weak self] in self?.tick() } }
+        activity = iris.agents.$runs
+            .map { $0.contains { $0.status.active } }
+            .removeDuplicates()
+            .sink { [weak self] active in self?.updatePolling(active: active) }
     }
-    func close() { timer?.invalidate(); timer = nil; panel?.orderOut(nil); panel = nil }
+    private func updatePolling(active: Bool) {
+        if active {
+            timer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in
+                Task { @MainActor [weak self] in self?.tick() }
+            }
+        } else {
+            timer?.invalidate()
+            timer = nil
+            gesture = AgentCornerGesture()
+            entered = nil
+            visibleUntil = 0
+            hide()
+        }
+    }
+    func close() {
+        activity?.cancel()
+        activity = nil
+        timer?.invalidate()
+        timer = nil
+        panel?.orderOut(nil)
+        panel = nil
+    }
+    #if DEBUG
+    var isPolling: Bool { timer?.isValid == true }
+    #endif
+
     private func tick() {
         guard !iris.needsOnboarding, !iris.onboardingPresented, !iris.agents.active.isEmpty else { entered = nil; visibleUntil = 0; hide(); return }
         let mouse = NSEvent.mouseLocation, time = ProcessInfo.processInfo.systemUptime

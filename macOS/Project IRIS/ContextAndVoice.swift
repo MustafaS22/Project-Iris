@@ -75,6 +75,15 @@ final class VoiceService: NSObject, ObservableObject, AVAudioPlayerDelegate {
         if Self.playbackOwner !== self {Self.playbackOwner?.stopSpeaking()};Self.playbackOwner=self
         DistributedNotificationCenter.default().postNotificationName(NSNotification.Name("com.arize.iris.voice-owner"),object:String(ProcessInfo.processInfo.processIdentifier),userInfo:nil,deliverImmediately:true)
     }
+    private func voiceActivity(for attempt: UUID) -> @Sendable () -> Void {
+        { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, self.generation == attempt else { return }
+                self.heardVoice = true
+                self.lastVoiceActivity = ProcessInfo.processInfo.systemUptime
+            }
+        }
+    }
     func start(recognizerProvider: String = "apple", server: String = VoiceBoxClient.defaultServer, onText: @escaping (String) -> Void, onError: @escaping (String) -> Void, onFinal: ((String) -> Void)? = nil) async {
         guard !requesting, !listening else { return }
         stop(); stopSpeaking()
@@ -89,7 +98,7 @@ final class VoiceService: NSObject, ObservableObject, AVAudioPlayerDelegate {
             do {
                 let request=SFSpeechAudioBufferRecognitionRequest(),capture=VoiceCaptureSession();self.capture=capture
                 heardVoice=false;lastVoiceActivity=ProcessInfo.processInfo.systemUptime
-                try await capture.start(request:request,record:true,onActivity:{[weak self] in Task{@MainActor in self?.heardVoice=true;self?.lastVoiceActivity=ProcessInfo.processInfo.systemUptime}})
+                try await capture.start(request:request,record:true,onActivity:voiceActivity(for: attempt))
                 guard generation==attempt else{capture.stop();return};listening=true
                 localRecognitionTask=Task{[weak self] in
                     guard let self else{return}
@@ -108,7 +117,7 @@ final class VoiceService: NSObject, ObservableObject, AVAudioPlayerDelegate {
                         guard self.generation==attempt else{return};self.stop();onText(text);onFinal?(text)
                     } catch {guard !Task.isCancelled,self.generation==attempt else{return};self.stop();onError("Local speech recognition: "+error.localizedDescription)}
                 }
-            } catch {stop();onError(error.localizedDescription)}
+            } catch { if generation == attempt { stop(); onError(error.localizedDescription) } }
             return
         }
         let auth = await withCheckedContinuation { continuation in SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0) } }
@@ -123,7 +132,7 @@ final class VoiceService: NSObject, ObservableObject, AVAudioPlayerDelegate {
             heardVoice=false;lastVoiceActivity=ProcessInfo.processInfo.systemUptime;finalizingRecognition=false
             let capture = VoiceCaptureSession()
             self.capture = capture
-            try await capture.start(request:bufferRequest,onActivity:{[weak self] in Task{@MainActor in self?.heardVoice=true;self?.lastVoiceActivity=ProcessInfo.processInfo.systemUptime}})
+            try await capture.start(request:bufferRequest,onActivity:voiceActivity(for: attempt))
             guard generation == attempt else { capture.stop(); return }
             listening = true
             recognition = recognizer.recognitionTask(with: bufferRequest) { [weak self] result, error in

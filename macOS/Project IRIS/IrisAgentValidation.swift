@@ -76,6 +76,9 @@ import SwiftUI
             iris.data = PersistedState()
             let onComplete = iris.agents.didComplete
             iris.agents.didComplete = nil
+            let corner = AgentCornerController(iris: iris)
+            defer { corner.close() }
+            guard !corner.isPolling else { throw IrisFailure.message("Agent corner polled with no active jobs") }
             iris.agents.answer = { run, partial in
                 if run.specialty == .writer { return "# Launch brief\n\nA clear story, one product promise, and a launch plan.\n\n## Deliverables\n- A concise product introduction\n- A week-by-week rollout\n- A checklist for launch day" }
                 partial("## Building your study planner\n\nThe weekly calendar and subject list are taking shape. Next, I’m checking the interaction details against your brief.")
@@ -84,6 +87,7 @@ import SwiftUI
             }
             let forge = AgentRun(name: "Forge", specialty: .builder, hue: 0.55, task: "Build a complete study planner with a weekly timetable and subject reminders.", context: "", preferences: iris.preferences)
             let forgeID = try iris.agents.deploy(forge)
+            guard corner.isPolling else { throw IrisFailure.message("Agent corner did not start when a job was queued") }
             let quill = AgentRun(name: "Quill", specialty: .writer, hue: 0.95, task: "Prepare the Iris launch brief and a rollout checklist.", context: "", preferences: iris.preferences)
             _ = try iris.agents.deploy(quill)
             var prism = AgentRun(name: "Prism", specialty: .analyst, hue: 0.36, task: "Compare the supplied biology notes and create a revision guide.", context: "", preferences: iris.preferences)
@@ -98,6 +102,7 @@ import SwiftUI
             try await render(AgentCornerView(iris: iris, store: iris.agents, peek: AgentPeekModel(selectedID: forgeID)), size: NSSize(width: 316, height: 292), to: output.appendingPathComponent("agents-corner-expanded.png"))
             iris.agents.stop(forgeID); iris.agents.stop(prism.id)
             try await Task.sleep(for: .milliseconds(150))
+            guard !corner.isPolling else { throw IrisFailure.message("Agent corner continued polling after the last job stopped") }
             iris.agents.didComplete = onComplete
             iris.agents.answer = { _, _ in "<!doctype html><html><body><h1>Agent validation</h1></body></html>" }
             iris.draft = "@agent @website Build a study planner"

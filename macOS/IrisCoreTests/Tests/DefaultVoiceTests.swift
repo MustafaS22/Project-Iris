@@ -12,6 +12,15 @@ final class DefaultVoiceTests: XCTestCase {
         }
     }
 
+    func testAdditionalFishVoicesRoundTripThroughPreferences() throws {
+        for voice in [FishVoice.surya, .kratos] {
+            var preferences = Preferences()
+            preferences.fishVoice = voice.rawValue
+            let restored = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(preferences))
+            XCTAssertEqual(restored.selectedFishVoice, voice)
+        }
+    }
+
     func testExplicitAlternativeProvidersArePreserved() {
         for provider in ["gemini", "voicebox"] {
             var preferences = Preferences()
