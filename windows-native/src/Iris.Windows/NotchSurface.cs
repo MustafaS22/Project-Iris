@@ -520,7 +520,9 @@ internal sealed class NotchSurface
                 Child = block, Padding = new Thickness(16, 10, 16, 10), CornerRadius = new CornerRadius(16), HorizontalAlignment = HorizontalAlignment.Right, MaxWidth = 400,
                 Background = new SolidColorBrush(global::Windows.UI.Color.FromArgb(38, 234, 188, 143)), BorderBrush = new SolidColorBrush(global::Windows.UI.Color.FromArgb(70, 234, 188, 143)), BorderThickness = new Thickness(1)
             };
-        return new Border { Child = block, Padding = new Thickness(4, 2, 4, 2), HorizontalAlignment = HorizontalAlignment.Left, MaxWidth = 500 };
+        var view = MarkdownView.Create();
+        MarkdownView.Render(view, text, Text, Muted, accent, 14);
+        return new Border { Child = view, Padding = new Thickness(4, 2, 4, 2), HorizontalAlignment = HorizontalAlignment.Left, MaxWidth = 500 };
     }
 
     private void SubmitInput()

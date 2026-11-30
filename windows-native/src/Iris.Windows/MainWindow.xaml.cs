@@ -266,15 +266,15 @@ public sealed partial class MainWindow : Window
             await foreach (var delta in new ChatClient(http).StreamAsync(settings, key, target.Messages, references, source.Token))
             {
                 output.Append(delta);
-                live.Text = output.ToString();
-                streamingText = live.Text;
+                streamingText = output.ToString();
+                live(streamingText);
                 RaiseChatUpdated();
                 ScrollToEnd();
             }
             target.Messages.Add(new("assistant", output.ToString()));
             if (speakNextReply && !closed)
             {
-                try { await speech.SpeakAsync(output.ToString()); }
+                try { await speech.SpeakAsync(Markdown.Plain(output.ToString())); }
                 catch (Exception) { Show("Voice unavailable", "Check your installed Windows voices."); }
             }
         }
@@ -415,23 +415,37 @@ public sealed partial class MainWindow : Window
         ScrollToEnd();
     }
 
-    private TextBlock AppendMessage(Message message)
+    /// Adds a message to the transcript and returns a setter that re-renders its text while it streams.
+    private Action<string> AppendMessage(Message message)
     {
-        var text = new TextBlock { Text = message.Text, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, FontSize = 16, LineHeight = 24 };
+        var secondary = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 176, 176, 184));
+        var foreground = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 245, 245, 247));
+        var view = MarkdownView.Create();
+        var current = message.Text;
+        var lastDraw = 0L;
+        void Draw(string text, bool force)
+        {
+            current = text;
+            var now = Environment.TickCount64;
+            if (!force && now - lastDraw < 70) return; // streaming: at most ~14 redraws a second
+            lastDraw = now;
+            MarkdownView.Render(view, text, foreground, secondary, Accent, 16, note => Show(note, ""));
+        }
+        Draw(message.Text, true);
         if (message.Role == "user")
         {
             // Mac: right-aligned warm bubble tinted with the accent.
             Transcript.Children.Add(new Border
             {
-                Child = text, Padding = new Thickness(20, 13, 20, 13), CornerRadius = new CornerRadius(18),
+                Child = view, Padding = new Thickness(20, 13, 20, 13), CornerRadius = new CornerRadius(18),
                 Background = AccentTint, BorderBrush = AccentEdge, BorderThickness = new Thickness(1),
                 HorizontalAlignment = HorizontalAlignment.Right, MaxWidth = 720
             });
-            return text;
+            return text => Draw(text, true);
         }
         // Mac: small static eye mark beside a charcoal answer card with an accent action.
         var stack = new StackPanel { Spacing = 12 };
-        stack.Children.Add(text);
+        stack.Children.Add(view);
         var speak = new Button
         {
             Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0), Padding = new Thickness(0),
@@ -440,7 +454,7 @@ public sealed partial class MainWindow : Window
                 Orientation = Orientation.Horizontal, Spacing = 7,
                 Children =
                 {
-                    new FontIcon { Glyph = "", FontSize = 14, Foreground = Accent },
+                    new FontIcon { Glyph = "\uE767", FontSize = 14, Foreground = Accent },
                     new TextBlock { Text = "Read aloud", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = Accent }
                 }
             }
@@ -448,7 +462,7 @@ public sealed partial class MainWindow : Window
         AutomationProperties.SetName(speak, "Read aloud");
         speak.Click += async (_, _) =>
         {
-            try { await speech.SpeakAsync(text.Text); }
+            try { await speech.SpeakAsync(Markdown.Plain(current)); }
             catch (Exception) { if (!closed) Show("Voice unavailable", "Check your installed Windows voices."); }
         };
         stack.Children.Add(speak);
@@ -466,7 +480,7 @@ public sealed partial class MainWindow : Window
         Grid.SetColumn(card, 1);
         row.Children.Add(card);
         Transcript.Children.Add(row);
-        return text;
+        return text => Draw(text, false);
     }
 
     private Border Eye(double width, double height) => new()

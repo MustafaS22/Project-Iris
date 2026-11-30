@@ -195,6 +195,27 @@ try
         await Throws<InvalidDataException>(() => library.SaveAsync(new(Enumerable.Range(0, KnowledgeStore.MaxItems + 1)
             .Select(i => new KnowledgeItem(Guid.NewGuid(), "n" + i, KnowledgeKind.Note, "x", DateTimeOffset.UtcNow)).ToList())));
     });
+    await Check("markdown reader", async () =>
+    {
+        await Task.CompletedTask;
+        var blocks = Markdown.Parse("# Title\n\nSome **bold** and *italic* and `code` text.\n\n- one\n- two\n  - nested\n\n1. first\n2) second\n\n> quoted\n\n---\n\n```csharp\nvar x = 1;\n```\n");
+        Require(blocks.Select(b => b.Kind).SequenceEqual([MdKind.Heading, MdKind.Paragraph, MdKind.Bullet, MdKind.Bullet, MdKind.Bullet, MdKind.Number, MdKind.Number, MdKind.Quote, MdKind.Rule, MdKind.Code]), "Block sequence");
+        Require(blocks[0].Level == 1 && blocks[4].Level == 1 && blocks[6].Number == 2, "Levels and numbers");
+        var spans = blocks[1].Spans;
+        Require(spans.Any(s => s.Text == "bold" && s.Bold) && spans.Any(s => s.Text == "italic" && s.Italic) && spans.Any(s => s.Text == "code" && s.Code), "Inline styles");
+        Require(blocks[^1].Language == "csharp" && blocks[^1].Source == "var x = 1;", "Fenced code");
+        // streaming: an unclosed fence is code, an unmatched marker stays literal, nothing throws
+        var open = Markdown.Parse("Intro\n```py\nprint(1)");
+        Require(open[^1].Kind == MdKind.Code && open[^1].Source == "print(1)", "Unclosed fence");
+        Require(Markdown.Parse("2 * 3 = 6 and snake_case_name").Single().Spans.Single().Text == "2 * 3 = 6 and snake_case_name", "Math and identifiers stay literal");
+        Require(Markdown.Parse("a *b").Single().Spans.Single().Text == "a *b", "Unmatched marker");
+        // links: only http(s) become links, scripts and credentials do not
+        var link = Markdown.Parse("[docs](https://example.com/a) [bad](javascript:alert(1)) [cred](https://u:p@example.com)").Single().Spans;
+        Require(link.Any(s => s.Link == "https://example.com/a") && link.Count(s => s.Link is not null) == 1, "Link allow list");
+        Require(Markdown.Plain("**Hi** `there`\n- a\n1. b\n```\ncode\n```") == "Hi there\na\n1. b\ncode", "Plain text for speech");
+        Require(Markdown.Parse(new string('x', Markdown.MaxChars + 500)).Single().Source.Length == Markdown.MaxChars, "Input bound");
+        Require(Markdown.Parse(string.Join("\n", Enumerable.Repeat("- x", 5000))).Count == Markdown.MaxBlocks, "Block bound");
+    });
     await Check("request cancellation", async () =>
     {
         using var http = new HttpClient(new Fixture(async (_, token) =>
