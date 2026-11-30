@@ -12,10 +12,24 @@ namespace Iris.Windows;
 internal sealed class ClearBackdrop : SystemBackdrop
 {
     private global::Windows.UI.Composition.Compositor? compositor;
+    private static IntPtr systemQueue;
+
+    // Windows.UI.Composition needs a Windows.System dispatcher queue on the thread; a WinUI 3 app only has the
+    // Microsoft.UI one. Without it the first brush creation fails with E_ACCESSDENIED and the app crashes.
+    private static void EnsureSystemDispatcherQueue()
+    {
+        if (global::Windows.System.DispatcherQueue.GetForCurrentThread() is not null || systemQueue != IntPtr.Zero) return;
+        var options = new DispatcherQueueOptions { Size = Marshal.SizeOf<DispatcherQueueOptions>(), ThreadType = 2, ApartmentType = 0 };
+        _ = CreateDispatcherQueueController(options, ref systemQueue);
+    }
+
+    [StructLayout(LayoutKind.Sequential)] private struct DispatcherQueueOptions { public int Size; public int ThreadType; public int ApartmentType; }
+    [DllImport("CoreMessaging.dll")] private static extern int CreateDispatcherQueueController(DispatcherQueueOptions options, ref IntPtr controller);
 
     protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop connectedTarget, XamlRoot xamlRoot)
     {
         base.OnTargetConnected(connectedTarget, xamlRoot);
+        EnsureSystemDispatcherQueue();
         compositor ??= new global::Windows.UI.Composition.Compositor();
         connectedTarget.SystemBackdrop = compositor.CreateColorBrush(global::Windows.UI.Color.FromArgb(0, 0, 0, 0));
     }
