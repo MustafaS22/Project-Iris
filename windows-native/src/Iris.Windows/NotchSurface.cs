@@ -438,8 +438,7 @@ internal sealed class NotchSurface
         var display = DisplayArea.Primary.OuterBounds;
         var width = (int)Math.Ceiling(dipWidth * scale);
         var height = (int)Math.Ceiling(dipHeight * scale);
-        // The window's top is 2 px above the display so the 2 px trim keeps the notch flush with the display edge.
-        WindowKit.MoveAndResize(window, new RectInt32(display.X + (display.Width - width) / 2, display.Y - 2, width, height));
+        WindowKit.MoveAndResize(window, new RectInt32(display.X + (display.Width - width) / 2, display.Y, width, height));
     }
 
     public void Refresh()

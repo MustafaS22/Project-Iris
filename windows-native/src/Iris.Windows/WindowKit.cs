@@ -74,6 +74,7 @@ internal static class WindowKit
     public static void Polish(Window window)
     {
         var handle = WindowNative.GetWindowHandle(window);
+        StripFrame(handle);
         var none = 1; // DWMWCP_DONOTROUND
         _cornerResult = DwmSetWindowAttribute(handle, 33, ref none, sizeof(int));
         var noBorder = unchecked((int)0xFFFFFFFE); // DWMWA_COLOR_NONE: no 1-pixel frame outline
@@ -95,20 +96,23 @@ internal static class WindowKit
         catch (Exception) { /* diagnostics only */ }
     }
 
+    /// WinUI re-adds WS_DLGFRAME and WS_SYSMENU when it shows a window (window.log: style 0x84480000), and
+    /// WS_DLGFRAME draws the thin white frame seen around the notch and floating face. Remove them last.
+    private static void StripFrame(nint handle)
+    {
+        var frame = GetWindowLongPtr(handle, -16).ToInt64();
+        var stripped = (frame & ~(0x00C00000L | 0x00800000L | 0x00400000L | 0x00040000L | 0x00020000L | 0x00010000L | 0x00080000L)) | 0x80000000L;
+        if (stripped == frame) return;
+        _ = SetWindowLongPtr(handle, -16, new IntPtr(stripped));
+        _ = SetWindowPos(handle, 0, 0, 0, 0, 0, 0x0200 | 0x0001 | 0x0002 | 0x0010 | 0x0020); // FRAMECHANGED
+    }
+
     /// Whatever Windows draws at the window edge (a 1-2 pixel outline was seen in the VM) is removed by clipping the
     /// window to a rectangle inset by 2 pixels. Shapes are drawn well inside it.
-    private const int Inset = 2;
     public static void MoveAndResize(Window window, global::Windows.Graphics.RectInt32 rect)
     {
         window.AppWindow.MoveAndResize(rect);
-        Trim(window, rect.Width, rect.Height);
-    }
-
-    public static void Trim(Window window, int width, int height)
-    {
-        var handle = WindowNative.GetWindowHandle(window);
-        var region = CreateRectRgn(Inset, Inset, Math.Max(Inset + 1, width - Inset), Math.Max(Inset + 1, height - Inset));
-        _ = SetWindowRgn(handle, region, true);
+        StripFrame(WindowNative.GetWindowHandle(window));
     }
 
     [DllImport("user32")] private static extern int SetWindowRgn(nint hwnd, nint region, bool redraw);
