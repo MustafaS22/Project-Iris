@@ -1,0 +1,79 @@
+# Root-level copy of windows-native/.github/workflows/windows.yml.
+# GitHub only discovers workflows under the repository root, so the nested template never ran
+# in this monorepo. This workflow is the Mac-hosted developer's Windows build and test path:
+# portable checks on Linux, then the real WinUI XAML build on Windows x64 and ARM64 runners.
+# A green run proves compilation and packaging only. Runtime behavior still needs an
+# interactive Windows session (see docs/windows/WINDOWS_TESTING_PLAN.md).
+name: Iris Windows native
+
+on:
+  push:
+    paths: ['windows-native/**', '.github/workflows/windows-native.yml']
+  pull_request:
+    paths: ['windows-native/**', '.github/workflows/windows-native.yml']
+  workflow_dispatch:
+    inputs:
+      configuration:
+        type: choice
+        options: [Debug, Release]
+        default: Debug
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  portable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: windows-native
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: windows-native/global.json
+      - name: Portable Iris.Core checks
+        run: dotnet run --project tests/Iris.Core.Tests -c Release
+
+  winui:
+    needs: portable
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: x64
+            runner: windows-2025
+          - architecture: arm64
+            runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: windows-native
+        shell: pwsh
+    env:
+      CONFIGURATION: ${{ inputs.configuration || 'Debug' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: windows-native/global.json
+      - name: Build, test and package (unsigned)
+        run: ./scripts/Build-Windows.ps1 -Configuration $env:CONFIGURATION -Architecture ${{ matrix.architecture }} -Msix
+      - name: Upload internal build and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iris-windows-${{ matrix.architecture }}-${{ env.CONFIGURATION }}
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            windows-native/artifacts/${{ env.CONFIGURATION }}/${{ matrix.architecture }}/*.zip
+            windows-native/artifacts/${{ env.CONFIGURATION }}/${{ matrix.architecture }}/*.msix
+            windows-native/artifacts/${{ env.CONFIGURATION }}/${{ matrix.architecture }}/*.sha256
+            windows-native/artifacts/${{ env.CONFIGURATION }}/${{ matrix.architecture }}/*.log

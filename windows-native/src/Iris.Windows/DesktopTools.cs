@@ -8,13 +8,16 @@ namespace Iris.Windows;
 
 internal static class DesktopTools
 {
-    private static readonly IReadOnlyDictionary<string, (string Launch, string Process)> Apps =
-        new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase)
+    // WindowClass is required where the process also owns shell surfaces: explorer.exe hosts the
+    // taskbar (Shell_TrayWnd) and desktop (Progman/WorkerW), so a process-name match alone would
+    // report a File Explorer window that never opened.
+    private static readonly IReadOnlyDictionary<string, (string Launch, string Process, string? WindowClass)> Apps =
+        new Dictionary<string, (string, string, string?)>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Notepad"] = ("notepad.exe", "notepad"),
-            ["File Explorer"] = ("explorer.exe", "explorer"),
-            ["Microsoft Edge"] = ("microsoft-edge:", "msedge"),
-            ["Windows Settings"] = ("ms-settings:", "SystemSettings")
+            ["Notepad"] = ("notepad.exe", "notepad", null),
+            ["File Explorer"] = ("explorer.exe", "explorer", "CabinetWClass"),
+            ["Microsoft Edge"] = ("microsoft-edge:", "msedge", null),
+            ["Windows Settings"] = ("ms-settings:", "SystemSettings", null)
         };
 
     public static string[] Names => Apps.Keys.ToArray();
@@ -22,20 +25,28 @@ internal static class DesktopTools
     public static async Task<bool> OpenAndObserveAsync(string selection, CancellationToken token)
     {
         if (!Apps.TryGetValue(selection, out var app)) throw new ArgumentException("Choose an Iris-supported application.");
+        // A window that was already in front before the launch is not evidence of this launch.
+        var previous = GetForegroundWindow();
         using var launched = Process.Start(new ProcessStartInfo(app.Launch) { UseShellExecute = true });
         for (var attempt = 0; attempt < 32; attempt++)
         {
             token.ThrowIfCancellationRequested();
-            if (ForegroundProcessIs(app.Process)) return true;
+            if (ForegroundWindowMatches(app.Process, app.WindowClass, previous)) return true;
             await Task.Delay(250, token);
         }
         return false;
     }
 
-    private static bool ForegroundProcessIs(string processName)
+    private static bool ForegroundWindowMatches(string processName, string? windowClass, nint previous)
     {
         var window = GetForegroundWindow();
-        if (window == 0) return false;
+        if (window == 0 || window == previous) return false;
+        if (windowClass is not null)
+        {
+            var name = new char[256];
+            var length = GetClassName(window, name, name.Length);
+            if (length <= 0 || !new string(name, 0, length).Equals(windowClass, StringComparison.Ordinal)) return false;
+        }
         _ = GetWindowThreadProcessId(window, out var id);
         if (id == 0) return false;
         try
@@ -74,4 +85,5 @@ internal static class DesktopTools
 
     [DllImport("user32")] private static extern nint GetForegroundWindow();
     [DllImport("user32")] private static extern uint GetWindowThreadProcessId(nint hwnd, out uint processId);
+    [DllImport("user32", CharSet = CharSet.Unicode)] private static extern int GetClassName(nint hwnd, char[] className, int maxCount);
 }
