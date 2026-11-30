@@ -17,7 +17,8 @@ public sealed record Settings(
     bool Roaming = true,
     string Voice = "",
     double SpeechRate = 1.0,
-    string DisabledApps = "");
+    string DisabledApps = "",
+    bool Onboarded = false);
 public sealed record Message(string Role, string Text);
 public sealed record Conversation(Guid Id, string Title, List<Message> Messages);
 public sealed record Memory(Guid Id, string Text);

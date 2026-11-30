@@ -174,14 +174,21 @@ public sealed partial class MainWindow
     private async void CheckConnection(object sender, RoutedEventArgs args)
     {
         ConnectionResult.Text = "Checking…";
+        var candidate = workspace.Settings with
+        {
+            Provider = (ProviderKind)Math.Max(0, Provider.SelectedIndex), Endpoint = EndpointField.Text.Trim(), Model = ModelField.Text.Trim()
+        };
+        var text = await ProbeProviderAsync(candidate, string.IsNullOrWhiteSpace(ApiKey.Password) ? null : ApiKey.Password.Trim());
+        if (!closed) ConnectionResult.Text = text;
+    }
+
+    /// Sends one tiny request through the normal chat client and describes the outcome in plain words.
+    internal async Task<string> ProbeProviderAsync(Settings candidate, string? typedKey)
+    {
         try
         {
-            var candidate = workspace.Settings with
-            {
-                Provider = (ProviderKind)Math.Max(0, Provider.SelectedIndex), Endpoint = EndpointField.Text.Trim(), Model = ModelField.Text.Trim()
-            };
             _ = ChatClient.Endpoint(candidate);
-            var key = string.IsNullOrWhiteSpace(ApiKey.Password) ? vault.Read(candidate.Provider) : ApiKey.Password.Trim();
+            var key = typedKey ?? vault.Read(candidate.Provider);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
             var answered = false;
             await foreach (var piece in new ChatClient(http).StreamAsync(candidate, key, [new Message("user", "Reply with the single word OK.")], "", timeout.Token))
@@ -189,10 +196,10 @@ public sealed partial class MainWindow
                 answered = piece.Length > 0;
                 if (answered) break;
             }
-            if (!closed) ConnectionResult.Text = answered ? $"Connected. {ProviderName_(candidate.Provider)} answered." : "The provider connected but returned no text.";
+            return answered ? $"Connected. {ProviderName_(candidate.Provider)} answered." : "The provider connected but returned no text.";
         }
-        catch (OperationCanceledException) { if (!closed) ConnectionResult.Text = "No answer within 25 seconds."; }
-        catch (Exception error) { if (!closed) ConnectionResult.Text = Present(error); }
+        catch (OperationCanceledException) { return "No answer within 25 seconds."; }
+        catch (Exception error) { return Present(error); }
     }
 
     private static string ProviderName_(ProviderKind kind) => kind switch { ProviderKind.OpenAI => "OpenAI", ProviderKind.Gemini => "Gemini", _ => "The local model" };

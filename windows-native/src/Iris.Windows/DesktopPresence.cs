@@ -26,11 +26,15 @@ internal sealed class DesktopPresence : IDisposable
     // companion, Ctrl+Alt+T opens its typing panel (Mac: Control-Option-F / T).
     public event Action? FloatingRequested;
     public event Action? TypingRequested;
+    public event Action? NotchChanged;
+    public void OpenNotch() => notch.Expand("home");
+    public bool NotchOpen => notch.Expanded;
 
     public DesktopPresence(MainWindow main, Brush accent)
     {
         this.main = main;
         notch = new NotchSurface(main, accent);
+        notch.ExpandedChanged += () => NotchChanged?.Invoke();
         handle = WindowNative.GetWindowHandle(main);
         subclass = HandleMessage;
         HasShortcut = SetWindowSubclass(handle, subclass, 1, 0) && RegisterHotKey(handle, 1, 0x4003, 0x20);

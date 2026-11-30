@@ -452,6 +452,7 @@
                                 <StackPanel Spacing="10">
                                     <TextBlock Text="Shortcuts" Style="{StaticResource IrisSectionTitle}"/>
                                     <TextBlock x:Name="ShortcutStatus" Style="{StaticResource IrisCaption}"/>
+                                    <Button Content="Replay welcome setup" Click="ReplayOnboarding" Style="{StaticResource IrisPillButton}" HorizontalAlignment="Left"/>
                                     <TextBlock Style="{StaticResource IrisSubtitle}" FontSize="14"
                                                Text="Ctrl + Alt + Space  ·  open or close the notch&#10;Ctrl + Alt + F  ·  show or hide floating Iris&#10;Ctrl + Alt + T  ·  type to floating Iris&#10;Esc  ·  collapse the notch"/>
                                 </StackPanel>

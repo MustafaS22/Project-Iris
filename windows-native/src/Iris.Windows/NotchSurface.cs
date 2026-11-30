@@ -70,6 +70,7 @@ internal sealed class NotchSurface
     private (double X, double Y) look;
 
     public bool Expanded => target > 0;
+    public event Action? ExpandedChanged;
 
     public NotchSurface(MainWindow main, Brush accent)
     {
@@ -341,6 +342,7 @@ internal sealed class NotchSurface
         expandedAt = Environment.TickCount64;
         from = progress;
         target = 1;
+        ExpandedChanged?.Invoke();
         started = Environment.TickCount64;
         // Mac IrisNotchBackground: black fading to a faint accent glow toward the bottom while expanded.
         var tint = accent is SolidColorBrush solid ? solid.Color : global::Windows.UI.Color.FromArgb(255, 234, 188, 143);
@@ -369,6 +371,7 @@ internal sealed class NotchSurface
         if (closed || target == 0 && progress == 0) return;
         from = progress;
         target = 0;
+        ExpandedChanged?.Invoke();
         started = Environment.TickCount64;
         if (reduceMotion || immediate) { progress = 0; Finish(); } else frame.Start();
     }

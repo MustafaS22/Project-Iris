@@ -77,6 +77,7 @@ public sealed partial class MainWindow : Window
         presence = new(this, Accent);
         floating = new(Accent, () => chatRequest is not null || dictating, AskFromFloating, DictateFromFloating,
             () => chatRequest?.Cancel(), OpenChatFromFloating);
+        presence.NotchChanged += () => NotchToggled?.Invoke();
         presence.FloatingRequested += () => SetFloating(!floating.Visible, persist: true);
         presence.TypingRequested += () => { SetFloating(true, persist: true); floating.ShowTyping(); };
         floating.RoamingChanged += async roam =>
@@ -120,6 +121,8 @@ public sealed partial class MainWindow : Window
         RenderMemories();
         RenderAgents();
         await LoadKnowledgeAsync(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AriZe", "Iris"));
+        // First run: a new workspace with no chats and no model configured starts the guided setup once.
+        if (!workspace.Settings.Onboarded && workspace.Chats.Count == 0 && string.IsNullOrWhiteSpace(workspace.Settings.Model) && savingAllowed) ShowOnboarding(0);
     }
 
     private void Navigate(object sender, SelectionChangedEventArgs args)
@@ -667,7 +670,7 @@ public sealed partial class MainWindow : Window
         if (!savingAllowed) { Show("Workspace protected", "Settings will not be saved while the workspace needs recovery."); return; }
         var settings = new Settings((ProviderKind)Math.Max(0, Provider.SelectedIndex), EndpointField.Text.Trim(), ModelField.Text.Trim(),
             AccentValue(), CapsuleToggle.IsOn, MotionToggle.IsOn, CloudflareAccount.Text.Trim(), FloatingToggle.IsOn, RoamingToggle.IsOn,
-            VoiceId(), Math.Round(RateSlider.Value, 2), DisabledAppsValue());
+            VoiceId(), Math.Round(RateSlider.Value, 2), DisabledAppsValue(), workspace.Settings.Onboarded);
         try
         {
             if (!string.IsNullOrEmpty(settings.Model)) _ = ChatClient.Endpoint(settings);
@@ -708,6 +711,7 @@ public sealed partial class MainWindow : Window
         if (closed) return;
         if (show) floating.Show(); else floating.Hide();
         FloatingToggle.IsOn = show;
+        FloatingToggled?.Invoke();
         if (!persist || workspace.Settings.Floating == show) return;
         workspace = workspace with { Settings = workspace.Settings with { Floating = show } };
         await SaveAsync();
@@ -781,7 +785,7 @@ public sealed partial class MainWindow : Window
     private static string Present(Exception error) => error is ArgumentException or InvalidOperationException or HttpRequestException or InvalidDataException
         ? error.Message : "The operation could not finish. Check the provider or permission and try again.";
 
-    private static global::Windows.UI.Color ThemeColor(string theme) => theme.StartsWith("hue:", StringComparison.Ordinal) && int.TryParse(theme[4..], out var hue) && hue is >= 0 and <= 359
+    internal static global::Windows.UI.Color ThemeColor(string theme) => theme.StartsWith("hue:", StringComparison.Ordinal) && int.TryParse(theme[4..], out var hue) && hue is >= 0 and <= 359
         ? HueColor(hue) : theme switch
     {
         "Lavender" => global::Windows.UI.Color.FromArgb(255, 192, 162, 246),
