@@ -45,6 +45,10 @@ internal sealed class DesktopPresence : IDisposable
             Content = eyes, CornerRadius = new CornerRadius(0, 0, 16, 16), HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch, Background = black, BorderThickness = new Thickness(0), Padding = new Thickness(0, 2, 0, 0)
         };
+        // No system focus rectangle: it drew a white square outline around the black notch.
+        button.UseSystemFocusVisuals = false;
+        button.FocusVisualPrimaryThickness = new Thickness(0);
+        button.FocusVisualSecondaryThickness = new Thickness(0);
         button.Resources["ButtonBackgroundPointerOver"] = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 18, 18, 18));
         button.Resources["ButtonBackgroundPressed"] = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 24, 24, 24));
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, "Open Iris");
