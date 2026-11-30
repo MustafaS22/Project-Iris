@@ -122,6 +122,7 @@ public sealed partial class MainWindow : Window
         UpdateHistory(workspace.Chats.FirstOrDefault());
         RenderMemories();
         RenderAgents();
+        await LoadKnowledgeAsync(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AriZe", "Iris"));
     }
 
     private void Navigate(object sender, SelectionChangedEventArgs args)
@@ -147,13 +148,15 @@ public sealed partial class MainWindow : Window
     {
         PageTitle.Text = tag switch
         {
-            "agents" => "Agents", "memory" => "Memory", "computer" => "Computer", "images" => "Images",
+            "agents" => "Agents", "memory" => "Memory", "knowledge" => "Knowledge", "computer" => "Computer", "images" => "Images",
             "mcp" => "Connections", "settings" => "Settings", _ => "Chat"
         };
         ChatActions.Visibility = tag == "chat" ? Visibility.Visible : Visibility.Collapsed;
         ChatPage.Visibility = tag == "chat" ? Visibility.Visible : Visibility.Collapsed;
         AgentsPage.Visibility = tag == "agents" ? Visibility.Visible : Visibility.Collapsed;
         MemoryPage.Visibility = tag == "memory" ? Visibility.Visible : Visibility.Collapsed;
+        KnowledgePage.Visibility = tag == "knowledge" ? Visibility.Visible : Visibility.Collapsed;
+        if (tag == "knowledge" && started) RenderKnowledge();
         ComputerPage.Visibility = tag == "computer" ? Visibility.Visible : Visibility.Collapsed;
         ImagePage.Visibility = tag == "images" ? Visibility.Visible : Visibility.Collapsed;
         McpPage.Visibility = tag == "mcp" ? Visibility.Visible : Visibility.Collapsed;
@@ -240,7 +243,7 @@ public sealed partial class MainWindow : Window
             target = new(Guid.NewGuid(), prompt.Length > 55 ? prompt[..55] + "…" : prompt, []);
             workspace.Chats.Insert(0, target);
         }
-        var references = AssistantContext.RelevantMemory(prompt, workspace.Memories);
+        var references = AssistantContext.RelevantMemory(prompt, workspace.Memories) + KnowledgeReferences(prompt);
         if (attachment is { } textFile)
             references += $"\nExplicitly attached text ({textFile.Name}):\n{textFile.Text}";
         target.Messages.Add(new("user", attachment is { } file ? prompt + $"\n\n[Attached {file.Name}]" : prompt));

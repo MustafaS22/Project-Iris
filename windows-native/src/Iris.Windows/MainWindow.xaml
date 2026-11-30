@@ -69,6 +69,12 @@
                         <TextBlock Text="Memory"/>
                     </StackPanel>
                 </ListViewItem>
+                <ListViewItem Tag="knowledge" AutomationProperties.Name="Knowledge">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <FontIcon Glyph="&#xE82D;" FontSize="18" FontFamily="{StaticResource IrisIconFont}"/>
+                        <TextBlock Text="Knowledge"/>
+                    </StackPanel>
+                </ListViewItem>
                 <ListViewItem Tag="computer" AutomationProperties.Name="Computer">
                     <StackPanel Orientation="Horizontal" Spacing="16">
                         <FontIcon Glyph="&#xE7F4;" FontSize="18" FontFamily="{StaticResource IrisIconFont}"/>
@@ -269,6 +275,63 @@
                         <StackPanel x:Name="MemoryList" Spacing="12"/>
                     </StackPanel>
                 </ScrollViewer>
+
+                <!-- Knowledge: Library / Notes / Attachments with search and a reading pane (Mac: docs/screenshots/knowledge.jpg) -->
+                <Grid x:Name="KnowledgePage" Visibility="Collapsed" Padding="40,30,0,0">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Grid Margin="0,0,40,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Your knowledge" Style="{StaticResource IrisPageTitle}"/>
+                            <TextBlock Text="Find, read, and ask about what you’ve saved." Style="{StaticResource IrisSubtitle}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Top">
+                            <Button Click="NewNote" Style="{StaticResource IrisPillButton}">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE70F;" FontSize="14" FontFamily="{StaticResource IrisIconFont}"/><TextBlock Text="New note"/></StackPanel>
+                            </Button>
+                            <Button Click="AddFiles" Style="{StaticResource IrisPrimaryButton}">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE710;" FontSize="14" FontFamily="{StaticResource IrisIconFont}"/><TextBlock Text="Add files"/></StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="30" Margin="0,26,0,0">
+                        <Button x:Name="TabLibrary" Click="KnowledgeTabClick" Tag="library" Style="{StaticResource IrisTabButton}" Content="Library"/>
+                        <Button x:Name="TabNotes" Click="KnowledgeTabClick" Tag="notes" Style="{StaticResource IrisTabButton}" Content="Notes"/>
+                        <Button x:Name="TabFiles" Click="KnowledgeTabClick" Tag="files" Style="{StaticResource IrisTabButton}" Content="Attachments"/>
+                    </StackPanel>
+                    <Grid Grid.Row="2" Margin="0,16,40,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBox x:Name="KnowledgeSearch" PlaceholderText="Search library" MinHeight="44" TextChanged="KnowledgeSearchChanged"
+                                 AutomationProperties.Name="Search library"/>
+                        <TextBlock x:Name="KnowledgeCount" Grid.Column="1" Style="{StaticResource IrisCaption}" VerticalAlignment="Center" Margin="18,0,0,0"/>
+                    </Grid>
+                    <Grid Grid.Row="3" BorderBrush="{ThemeResource IrisEdgeBrush}" BorderThickness="0,1,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <ListView x:Name="KnowledgeList" SelectionMode="Single" SelectionChanged="KnowledgeSelected" Margin="0,8,0,0"
+                                  AutomationProperties.Name="Saved knowledge" ItemContainerStyle="{StaticResource IrisKnowledgeRow}"/>
+                        <Grid x:Name="KnowledgeReader" Grid.Column="1" Width="400" BorderBrush="{ThemeResource IrisEdgeBrush}" BorderThickness="1,0,0,0">
+                            <StackPanel x:Name="KnowledgeEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="300">
+                                <FontIcon Glyph="&#xE721;" FontSize="34" FontFamily="{StaticResource IrisIconFont}" Foreground="{x:Bind Accent, Mode=OneWay}"/>
+                                <TextBlock Text="A closer look" FontSize="17" FontWeight="SemiBold" TextAlignment="Center"/>
+                                <TextBlock Text="Select an item to read it or bring it into a conversation." Style="{StaticResource IrisSubtitle}" FontSize="14" TextAlignment="Center"/>
+                            </StackPanel>
+                            <Grid x:Name="KnowledgeDetail" Visibility="Collapsed" Padding="24,20,24,20" RowSpacing="12">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <TextBlock x:Name="KnowledgeTitle" FontSize="20" FontWeight="Bold" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="KnowledgeMeta" Grid.Row="1" Style="{StaticResource IrisCaption}"/>
+                                <ScrollViewer Grid.Row="2"><TextBlock x:Name="KnowledgeBody" TextWrapping="Wrap" IsTextSelectionEnabled="True" FontSize="14" LineHeight="21"/></ScrollViewer>
+                                <StackPanel Grid.Row="3" Spacing="12">
+                                    <ToggleSwitch x:Name="KnowledgeShare" Header="Share with Iris" OnContent="Iris can use this in answers" OffContent="Not shared with the AI provider"
+                                                  Toggled="KnowledgeShareToggled"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <Button Content="Use in chat" Click="UseKnowledge" Style="{StaticResource IrisPrimaryButton}"/>
+                                        <Button Content="Delete" Click="DeleteKnowledge" Style="{StaticResource IrisPillButton}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                </Grid>
 
                 <!-- Computer -->
                 <ScrollViewer x:Name="ComputerPage" Visibility="Collapsed" Padding="40,30,40,30">

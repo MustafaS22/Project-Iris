@@ -169,6 +169,32 @@ try
         Require((await client.CallAsync(tools[0], "{}", default)).Contains("verified fixture"), "Invalid tool result");
         await client.DisconnectAsync(default);
     });
+    await Check("knowledge store, search and grounding", async () =>
+    {
+        var path = Path.Combine(testPath, "knowledge", "knowledge.json");
+        var library = new KnowledgeStore(path);
+        var items = new List<KnowledgeItem>
+        {
+            new(Guid.NewGuid(), "Weekend photo walk", KnowledgeKind.Note, "Start at the market just after sunrise. Take wide, midrange and detail frames.", DateTimeOffset.UtcNow),
+            new(Guid.NewGuid(), "Editing checklist", KnowledgeKind.File, "Straighten horizons. Crop for contrast. Export JPEG at quality 90.", DateTimeOffset.UtcNow),
+            new(Guid.NewGuid(), "Private diary", KnowledgeKind.Note, "Secret photography plan for sunrise.", DateTimeOffset.UtcNow, Share: false)
+        };
+        await library.SaveAsync(new(items));
+        var loaded = await library.LoadAsync();
+        Require(loaded.Items.Count == 3 && loaded.Items[0].Title == "Weekend photo walk", "Knowledge did not round-trip");
+        Require(Knowledge.Search(loaded.Items, "sunrise").Count() == 2, "Search must match text");
+        Require(Knowledge.Search(loaded.Items, "sunrise", KnowledgeKind.File).Count() == 0, "Kind filter ignored");
+        var grounding = Knowledge.Relevant("plan the sunrise photography walk", loaded.Items);
+        Require(grounding.Contains("Weekend photo walk") && !grounding.Contains("Private diary"), "Disabled sharing leaked into a prompt");
+        Require(Knowledge.Relevant("zzz qqq", loaded.Items) == "", "Unrelated prompt must not retrieve items");
+        Require(Knowledge.Clean("a\r\nb\0\uFEFF") == "a\nb", "Imported text must be normalized");
+        Require(Knowledge.Clean(new string('x', KnowledgeStore.MaxItemChars + 10)).EndsWith("[Truncated by Iris]"), "Oversized text must be marked");
+        await File.WriteAllTextAsync(path, "{ not json");
+        await Throws<JsonException>(() => library.LoadAsync());
+        Require(File.ReadAllText(path) == "{ not json", "A corrupt library must be left untouched");
+        await Throws<InvalidDataException>(() => library.SaveAsync(new(Enumerable.Range(0, KnowledgeStore.MaxItems + 1)
+            .Select(i => new KnowledgeItem(Guid.NewGuid(), "n" + i, KnowledgeKind.Note, "x", DateTimeOffset.UtcNow)).ToList())));
+    });
     await Check("request cancellation", async () =>
     {
         using var http = new HttpClient(new Fixture(async (_, token) =>
