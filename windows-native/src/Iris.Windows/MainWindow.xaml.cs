@@ -45,7 +45,13 @@ public sealed partial class MainWindow : Window
         var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AriZe", "Iris");
         store = new(Path.Combine(path, "workspace.json"));
         vault = new(Path.Combine(path, "credentials"));
-        AppWindow.Resize(new global::Windows.Graphics.SizeInt32(1030, 730));
+        // Fit the preferred size inside the work area: a fixed 1030x730 ran off-screen on a
+        // small Windows 11 ARM64 VM display (observed Nov 30, 2026).
+        var work = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
+        var width = Math.Min(1030, work.Width);
+        var height = Math.Min(730, work.Height);
+        AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(
+            work.X + (work.Width - width) / 2, work.Y + (work.Height - height) / 2, width, height));
         var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "Iris.ico");
         if (File.Exists(icon)) AppWindow.SetIcon(icon);
         presence = new(this, Accent);
