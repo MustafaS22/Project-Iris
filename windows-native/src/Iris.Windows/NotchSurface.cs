@@ -158,7 +158,7 @@ internal sealed class NotchSurface
         var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
         tools.Children.Add(IconButton("", "Open workspace", () => { main.OpenWorkspace("chat"); Collapse(); }, 30, 30));
         tools.Children.Add(IconButton("", "Quick settings", () => { main.OpenWorkspace("settings"); Collapse(); }, 30, 30));
-        tools.Children.Add(IconButton("", "Collapse Iris · Escape", Collapse, 30, 30));
+        tools.Children.Add(IconButton("", "Collapse Iris · Escape", () => Collapse(), 30, 30));
         controls.Children.Add(modes);
         controls.Children.Add(tools);
 
@@ -203,7 +203,7 @@ internal sealed class NotchSurface
                 {
                     new FontIcon { Glyph = "", FontSize = 15, FontFamily = Icons, Foreground = accent, VerticalAlignment = VerticalAlignment.Center },
                     InColumn(new StackPanel { Spacing = 3, Children = { new TextBlock { Text = "Continue your conversation", FontSize = 11, Foreground = Muted }, recentTitle } }, 1),
-                    Place(new FontIcon { Glyph = "", FontSize = 11, FontFamily = Icons, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center }, 2)
+                    InColumn(new FontIcon { Glyph = "", FontSize = 11, FontFamily = Icons, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center }, 2)
                 }
             }
         };
