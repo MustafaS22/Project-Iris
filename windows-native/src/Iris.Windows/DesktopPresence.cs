@@ -76,6 +76,7 @@ internal sealed class DesktopPresence : IDisposable
         _ = DwmSetWindowAttribute(capsuleHandle, 33, ref noRound, sizeof(int));
         var noBorder = unchecked((int)0xFFFFFFFE); // DWMWA_COLOR_NONE
         _ = DwmSetWindowAttribute(capsuleHandle, 34, ref noBorder, sizeof(int));
+        _ = SetClassLongPtr(capsuleHandle, -10, GetStockObject(4)); // black class brush: no white edge
         capsule.AppWindow.Closing += (_, args) =>
         {
             if (closing) return;
@@ -196,6 +197,8 @@ internal sealed class DesktopPresence : IDisposable
     private delegate void WinEventProc(nint hook, uint eventType, nint hwnd, int objectId, int childId, uint thread, uint time);
     [StructLayout(LayoutKind.Sequential)] private struct WindowRect { public int Left, Top, Right, Bottom; }
 
+    [DllImport("user32", EntryPoint = "SetClassLongPtrW")] private static extern IntPtr SetClassLongPtr(nint hwnd, int index, IntPtr value);
+    [DllImport("gdi32")] private static extern IntPtr GetStockObject(int index);
     [DllImport("dwmapi")] private static extern int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);
     [DllImport("comctl32")] private static extern bool SetWindowSubclass(nint hwnd, SubclassProc callback, nuint id, nuint data);
     [DllImport("comctl32")] private static extern bool RemoveWindowSubclass(nint hwnd, SubclassProc callback, nuint id);

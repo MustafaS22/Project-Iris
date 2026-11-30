@@ -440,6 +440,9 @@ internal sealed class FloatingCompanion
         var style = GetWindowLongPtr(handle, -20).ToInt64() | 0x80; // WS_EX_TOOLWINDOW: no taskbar button
         if (noActivate) style |= 0x08000000; // WS_EX_NOACTIVATE: never steal focus from the user's app
         _ = SetWindowLongPtr(handle, -20, new IntPtr(style));
+        // The 1-pixel white edge seen on the face and typing panel is the window class background brush showing
+        // around the XAML surface; make it black.
+        _ = SetClassLongPtr(handle, -10, GetStockObject(4)); // GCLP_HBRBACKGROUND, BLACK_BRUSH
     }
 
     private static void Round(Window window, int width, int height, double radius)
@@ -473,6 +476,8 @@ internal sealed class FloatingCompanion
     [DllImport("user32", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(nint hwnd, int index);
     [DllImport("user32", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(nint hwnd, int index, IntPtr value);
     [DllImport("user32")] private static extern int SetWindowRgn(nint hwnd, nint region, bool redraw);
+    [DllImport("user32", EntryPoint = "SetClassLongPtrW")] private static extern IntPtr SetClassLongPtr(nint hwnd, int index, IntPtr value);
+    [DllImport("gdi32")] private static extern IntPtr GetStockObject(int index);
     [DllImport("gdi32")] private static extern nint CreateRoundRectRgn(int left, int top, int right, int bottom, int width, int height);
     [DllImport("dwmapi")] private static extern int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);
 }
