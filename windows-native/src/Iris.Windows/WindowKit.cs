@@ -64,7 +64,20 @@ internal static class WindowKit
         var style = GetWindowLongPtr(handle, -20).ToInt64() | 0x80; // WS_EX_TOOLWINDOW: no taskbar button
         style = noActivate ? style | 0x08000000 : style & ~0x08000000L; // WS_EX_NOACTIVATE
         _ = SetWindowLongPtr(handle, -20, new IntPtr(style));
+        // Pure popup: no caption, border, dialog frame or thick frame, so Windows draws no frame at all (the white
+        // outline seen around the notch and floating face in the VM), then let DWM honor per-pixel alpha.
+        var frame = GetWindowLongPtr(handle, -16).ToInt64();
+        frame &= ~(0x00C00000L | 0x00800000L | 0x00400000L | 0x00040000L | 0x00020000L | 0x00010000L | 0x00080000L);
+        frame |= 0x80000000L;
+        _ = SetWindowLongPtr(handle, -16, new IntPtr(frame));
+        var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+        _ = DwmExtendFrameIntoClientArea(handle, ref margins);
+        _ = SetWindowPos(handle, 0, 0, 0, 0, 0, 0x0200 | 0x0001 | 0x0002 | 0x0010 | 0x0020); // FRAMECHANGED
     }
+
+    [StructLayout(LayoutKind.Sequential)] private struct Margins { public int Left, Right, Top, Bottom; }
+    [DllImport("dwmapi")] private static extern int DwmExtendFrameIntoClientArea(nint hwnd, ref Margins margins);
+    [DllImport("user32")] private static extern bool SetWindowPos(nint hwnd, nint after, int x, int y, int cx, int cy, uint flags);
 
     public static void SetNoActivate(Window window, bool noActivate)
     {
