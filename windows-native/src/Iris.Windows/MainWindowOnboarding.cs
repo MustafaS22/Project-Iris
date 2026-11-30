@@ -20,7 +20,7 @@ public sealed partial class MainWindow
         if (closed) return;
         if (onboarding is not null) { onboarding.Activate(); return; }
         onboarding = new OnboardingWindow(this, step);
-        onboarding.Closed += (_, _) => onboarding = null;
+        onboarding.Closed += () => onboarding = null;
         onboarding.Activate();
     }
 
