@@ -15,3 +15,9 @@ Save evidence with commit, OS build, device/VM, processor architecture, display 
 | Installation | Clean signed MSIX, Start launch, upgrade, interrupted update, uninstall under expected policy | Correct publisher/version, data behavior recorded, recovery works. Verify on ARM64 and x64. |
 
 Use build logs and visible behavior as distinct evidence. Record p50/p95 startup, capture, first response time, idle CPU and working set after native acceptance. Compare repeat runs with the same model and hardware. [Existing checks](../../windows-native/docs/VERIFICATION.md)
+
+## Evidence log
+
+| Date | Commit | Host | Gate | Result |
+|---|---|---|---|---|
+| 2026-11-30 | b0dc70f | GitHub `windows-2025` x64 and `windows-11-arm` ARM64, .NET 10.0.404 | Build (Debug, locked restore, publish, unsigned MSIX) | Pass. 13/13 portable checks. [Run 46425922259](https://github.com/MustafaS22/Project-Iris/actions/runs/46425922259). Previous run failed with PRI277 duplicate `Assets/Iris.ico`, fixed. Not launched. |

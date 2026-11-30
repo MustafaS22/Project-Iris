@@ -2,7 +2,7 @@
 
 | Area | Current evidence | Next verification |
 |---|---|---|
-| Native Windows | Portable checks and historical Windows SDK reference compilation. | Real WinUI XAML build and launch on Windows 11. Verify ARM64 and x64 separately. |
+| Native Windows | Real WinUI XAML build, publish and unsigned MSIX on GitHub `windows-2025` (x64) and `windows-11-arm` (ARM64), Debug, commit b0dc70f, Nov 30 2026. Portable checks 13/13. | Launch on Windows 11 and exercise chat, restart and install. Verify ARM64 and x64 separately. Build Release. |
 | Windows parity | Fixed app launch flows, OCR, text jobs, basic chat, manual memory/MCP and image generation exist in source. | Follow the parity matrix. Startup, notifications, capture privacy, speech, accessibility and file receipts need platform acceptance. |
 | Windows distribution | MSIX manifest and build scripts exist. | Test clean install, signed upgrade, uninstall and update channel on both supported architectures. |
 | Mac grants and updates | Historical native fixtures, signed DMG checks and appcast verification. | Test a clean profile, actual update, least required permissions and revoked grants. Test oldest supported OS. Verify notarization for a release that claims it. |
