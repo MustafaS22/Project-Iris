@@ -1,0 +1,82 @@
+using System.Runtime.InteropServices;
+using Microsoft.UI.Composition;
+using Microsoft.UI.Composition.SystemBackdrops;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
+using WinRT.Interop;
+
+namespace Iris.Windows;
+
+/// A fully transparent window backdrop, so floating Iris surfaces are drawn as anti-aliased XAML shapes
+/// with no rectangle, border or white edge behind them (the Mac panels are transparent NSPanels).
+internal sealed class ClearBackdrop : SystemBackdrop
+{
+    private Compositor? compositor;
+
+    protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop connectedTarget, XamlRoot xamlRoot)
+    {
+        base.OnTargetConnected(connectedTarget, xamlRoot);
+        compositor ??= new Compositor();
+        connectedTarget.SystemBackdrop = compositor.CreateColorBrush(global::Windows.UI.Color.FromArgb(0, 0, 0, 0));
+    }
+
+    protected override void OnTargetDisconnected(ICompositionSupportsSystemBackdrop disconnectedTarget)
+    {
+        base.OnTargetDisconnected(disconnectedTarget);
+        disconnectedTarget.SystemBackdrop = null;
+    }
+}
+
+internal static class WindowKit
+{
+    /// A borderless, topmost, taskbar-less, transparent window. noActivate windows never take focus.
+    public static void Prepare(Window window, string title, bool noActivate)
+    {
+        window.Title = title;
+        window.SystemBackdrop = new ClearBackdrop();
+        var presenter = OverlappedPresenter.Create();
+        presenter.SetBorderAndTitleBar(false, false);
+        presenter.IsAlwaysOnTop = true;
+        presenter.IsResizable = presenter.IsMaximizable = presenter.IsMinimizable = false;
+        window.AppWindow.SetPresenter(presenter);
+        window.AppWindow.IsShownInSwitchers = false;
+        var handle = WindowNative.GetWindowHandle(window);
+        var none = 1; // DWMWCP_DONOTROUND
+        _ = DwmSetWindowAttribute(handle, 33, ref none, sizeof(int));
+        var noBorder = unchecked((int)0xFFFFFFFE); // DWMWA_COLOR_NONE
+        _ = DwmSetWindowAttribute(handle, 34, ref noBorder, sizeof(int));
+        var noShadow = 0; // DWMNCRP_DISABLED: no frame shadow around a transparent surface
+        _ = DwmSetWindowAttribute(handle, 2, ref noShadow, sizeof(int));
+        var style = GetWindowLongPtr(handle, -20).ToInt64() | 0x80; // WS_EX_TOOLWINDOW: no taskbar button
+        style = noActivate ? style | 0x08000000 : style & ~0x08000000L; // WS_EX_NOACTIVATE
+        _ = SetWindowLongPtr(handle, -20, new IntPtr(style));
+    }
+
+    public static void SetNoActivate(Window window, bool noActivate)
+    {
+        var handle = WindowNative.GetWindowHandle(window);
+        var style = GetWindowLongPtr(handle, -20).ToInt64();
+        style = noActivate ? style | 0x08000000 : style & ~0x08000000L;
+        _ = SetWindowLongPtr(handle, -20, new IntPtr(style));
+    }
+
+    public static double Scale(Window window) => Math.Max(96u, GetDpiForWindow(WindowNative.GetWindowHandle(window))) / 96.0;
+
+    public static bool GetCursor(out (int X, int Y) point)
+    {
+        var ok = GetCursorPos(out var p);
+        point = (p.X, p.Y);
+        return ok;
+    }
+
+    public static bool LeftButtonDown() => (GetAsyncKeyState(0x01) & 0x8000) != 0;
+
+    [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
+    [DllImport("user32")] private static extern bool GetCursorPos(out POINT point);
+    [DllImport("user32")] private static extern short GetAsyncKeyState(int key);
+    [DllImport("user32")] private static extern uint GetDpiForWindow(nint hwnd);
+    [DllImport("user32", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(nint hwnd, int index);
+    [DllImport("user32", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(nint hwnd, int index, IntPtr value);
+    [DllImport("dwmapi")] private static extern int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);
+}

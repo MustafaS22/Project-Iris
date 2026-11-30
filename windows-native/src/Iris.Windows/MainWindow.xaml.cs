@@ -88,7 +88,7 @@ public sealed partial class MainWindow : Window
         };
         AppTargets.ItemsSource = DesktopTools.Names;
         AppTargets.SelectedIndex = 0;
-        ShortcutStatus.Text = presence.HasShortcut ? "Ctrl+Alt+Space brings Iris forward." : "Ctrl+Alt+Space is unavailable. Open Iris from the taskbar.";
+        ShortcutStatus.Text = presence.HasShortcut ? "Ctrl+Alt+Space opens the notch. Ctrl+Alt+F shows floating Iris and Ctrl+Alt+T opens its typing panel." : "Ctrl+Alt+Space is unavailable. Click the notch at the top of the display.";
         Closed += (_, _) =>
         {
             closed = true;
@@ -254,6 +254,8 @@ public sealed partial class MainWindow : Window
         SetBusy(true);
         UpdateEyes(18);
         UpdateHistory(target);
+        streamingText = "";
+        RaiseChatUpdated();
         Greeting.Visibility = Visibility.Collapsed;
         TranscriptScroll.Visibility = Visibility.Visible;
         var live = AppendMessage(new("assistant", "Working…"));
@@ -265,6 +267,8 @@ public sealed partial class MainWindow : Window
             {
                 output.Append(delta);
                 live.Text = output.ToString();
+                streamingText = live.Text;
+                RaiseChatUpdated();
                 ScrollToEnd();
             }
             target.Messages.Add(new("assistant", output.ToString()));
@@ -288,11 +292,13 @@ public sealed partial class MainWindow : Window
         {
             chatRequest = null;
             speakNextReply = false;
+            streamingText = null;
             if (!closed)
             {
                 SetBusy(false);
                 UpdateEyes(24);
                 RenderChat();
+                RaiseChatUpdated();
                 await SaveAsync();
             }
         }
@@ -701,15 +707,7 @@ public sealed partial class MainWindow : Window
 
     // Floating typing: send through the normal chat pipeline, then read the reply aloud (Mac: natural speech is
     // the floating output; full text stays in the desktop chat).
-    private void AskFromFloating(string text)
-    {
-        if (closed || !started || chatRequest is not null) return;
-        Navigation.SelectedItem = ChatItem;
-        UpdateHistory(selected);
-        Composer.Text = text;
-        speakNextReply = true;
-        Send(SendButton, new RoutedEventArgs());
-    }
+    private void AskFromFloating(string text) => AskFrom(text, true);
 
     private void DictateFromFloating()
     {

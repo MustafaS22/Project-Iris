@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -65,7 +64,8 @@ internal sealed class FloatingCompanion
             Orientation = Orientation.Horizontal, Spacing = 14, HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center, RenderTransform = gaze, Children = { leftEye, rightEye }
         };
-        var surface = new Grid { Background = new SolidColorBrush(Colors.Black), Children = { eyes } };
+        // A rounded black face drawn in XAML over a transparent window: anti-aliased, no rectangle or white edge.
+        var surface = new Border { Background = new SolidColorBrush(Colors.Black), CornerRadius = new CornerRadius(46), Child = eyes };
         surface.PointerPressed += FacePressed;
         surface.PointerMoved += FaceMoved;
         surface.PointerReleased += FaceReleased;
@@ -74,7 +74,7 @@ internal sealed class FloatingCompanion
         surface.PointerExited += (_, _) => ScheduleHideControls();
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(surface, "Floating Iris. Drag to move; hover for controls.");
         face.Content = surface;
-        Prepare(face, "Iris floating", noActivate: true);
+        WindowKit.Prepare(face, "Iris floating", noActivate: true);
 
         roamButton = Icon("", "Pause roaming", ToggleRoaming);
         voiceButton = Icon("", "Speak to Iris", () => { lastInteraction = Environment.TickCount64; dictate(); });
@@ -90,11 +90,11 @@ internal sealed class FloatingCompanion
                 Icon("", "Hide floating Iris", Hide)
             }
         };
-        var dock = new Grid { Background = new SolidColorBrush(Colors.Black), Children = { row } };
+        var dock = new Border { Background = new SolidColorBrush(global::Windows.UI.Color.FromArgb(242, 0, 0, 0)), CornerRadius = new CornerRadius(22), Child = row };
         dock.PointerEntered += (_, _) => { lastInteraction = Environment.TickCount64; hideControls?.Stop(); };
         dock.PointerExited += (_, _) => ScheduleHideControls();
         controls.Content = dock;
-        Prepare(controls, "Iris floating controls", noActivate: true);
+        WindowKit.Prepare(controls, "Iris floating controls", noActivate: true);
 
         typingBox.PlaceholderText = "Message Iris…";
         typingBox.AcceptsReturn = false;
@@ -109,8 +109,12 @@ internal sealed class FloatingCompanion
         typingRow.Children.Add(typingBox);
         Grid.SetColumn(send, 1);
         typingRow.Children.Add(send);
-        typing.Content = new Grid { Background = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 20, 20, 20)), Children = { typingRow } };
-        Prepare(typing, "Iris typing", noActivate: false);
+        typing.Content = new Border
+        {
+            Background = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 24, 24, 24)), CornerRadius = new CornerRadius(22),
+            BorderBrush = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 58, 58, 58)), BorderThickness = new Thickness(1), Child = typingRow
+        };
+        WindowKit.Prepare(typing, "Iris typing", noActivate: false);
         typing.Activated += (_, args) => { if (args.WindowActivationState == WindowActivationState.Deactivated) typing.AppWindow.Hide(); };
 
         tick.Tick += (_, _) => Step();
@@ -166,7 +170,6 @@ internal sealed class FloatingCompanion
         var size = new SizeInt32((int)(FaceWidth * scale), (int)(FaceHeight * scale));
         var origin = new PointInt32(area.X + area.Width - size.Width - (int)(30 * scale), area.Y + area.Height - size.Height - (int)(130 * scale));
         face.AppWindow.MoveAndResize(new RectInt32(origin.X, origin.Y, size.Width, size.Height));
-        Round(face, size.Width, size.Height, 44 * scale);
         face.AppWindow.Show(false);
         visible = true;
         lastInteraction = Environment.TickCount64;
@@ -203,7 +206,6 @@ internal sealed class FloatingCompanion
         x = Math.Clamp(x, area.X, Math.Max(area.X, area.X + area.Width - width));
         var y = Math.Clamp(f.Y + (fs.Height - height) / 2, area.Y, Math.Max(area.Y, area.Y + area.Height - height));
         typing.AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
-        Round(typing, width, height, 22 * scale);
         typing.AppWindow.Show(true);
         typingBox.Text = "";
         typingBox.Focus(FocusState.Programmatic);
@@ -296,7 +298,6 @@ internal sealed class FloatingCompanion
         var y = f.Y + fs.Height + (int)(6 * scale);
         if (y + height > area.Y + area.Height) y = f.Y - height - (int)(6 * scale); // flip above near the bottom edge
         controls.AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
-        Round(controls, width, height, height / 2.0);
         controls.AppWindow.Show(false);
         controlsVisible = true;
     }
@@ -422,37 +423,7 @@ internal sealed class FloatingCompanion
 
     // ---- Window plumbing ----
 
-    private static void Prepare(Window window, string title, bool noActivate)
-    {
-        window.Title = title;
-        var presenter = OverlappedPresenter.Create();
-        presenter.SetBorderAndTitleBar(false, false);
-        presenter.IsAlwaysOnTop = true;
-        presenter.IsResizable = presenter.IsMaximizable = presenter.IsMinimizable = false;
-        window.AppWindow.SetPresenter(presenter);
-        window.AppWindow.IsShownInSwitchers = false;
-        window.AppWindow.Closing += (_, args) => { args.Cancel = true; window.AppWindow.Hide(); };
-        var handle = WindowNative.GetWindowHandle(window);
-        var none = 1; // DWMWCP_DONOTROUND
-        _ = DwmSetWindowAttribute(handle, 33, ref none, sizeof(int));
-        var noBorder = unchecked((int)0xFFFFFFFE); // DWMWA_COLOR_NONE
-        _ = DwmSetWindowAttribute(handle, 34, ref noBorder, sizeof(int));
-        var style = GetWindowLongPtr(handle, -20).ToInt64() | 0x80; // WS_EX_TOOLWINDOW: no taskbar button
-        if (noActivate) style |= 0x08000000; // WS_EX_NOACTIVATE: never steal focus from the user's app
-        _ = SetWindowLongPtr(handle, -20, new IntPtr(style));
-        // The 1-pixel white edge seen on the face and typing panel is the window class background brush showing
-        // around the XAML surface; make it black.
-        _ = SetClassLongPtr(handle, -10, GetStockObject(4)); // GCLP_HBRBACKGROUND, BLACK_BRUSH
-    }
-
-    private static void Round(Window window, int width, int height, double radius)
-    {
-        var handle = WindowNative.GetWindowHandle(window);
-        var region = CreateRoundRectRgn(0, 0, width + 1, height + 1, (int)(radius * 2), (int)(radius * 2));
-        _ = SetWindowRgn(handle, region, true); // the system owns the region after this call
-    }
-
-    private double Scale() => Math.Max(96u, GetDpiForWindow(WindowNative.GetWindowHandle(face))) / 96.0;
+    private double Scale() => WindowKit.Scale(face);
 
     private RectInt32 Area(PointInt32? near)
     {
@@ -462,22 +433,6 @@ internal sealed class FloatingCompanion
         return DisplayArea.GetFromRect(rect, DisplayAreaFallback.Primary).WorkArea;
     }
 
-    [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
-    private static bool GetCursorPos(out (int X, int Y) point)
-    {
-        var ok = GetCursorPosNative(out var p);
-        point = (p.X, p.Y);
-        return ok;
-    }
-
-    [DllImport("user32", EntryPoint = "GetCursorPos")] private static extern bool GetCursorPosNative(out POINT point);
-    [DllImport("user32")] private static extern short GetAsyncKeyState(int key);
-    [DllImport("user32")] private static extern uint GetDpiForWindow(nint hwnd);
-    [DllImport("user32", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(nint hwnd, int index);
-    [DllImport("user32", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(nint hwnd, int index, IntPtr value);
-    [DllImport("user32")] private static extern int SetWindowRgn(nint hwnd, nint region, bool redraw);
-    [DllImport("user32", EntryPoint = "SetClassLongPtrW")] private static extern IntPtr SetClassLongPtr(nint hwnd, int index, IntPtr value);
-    [DllImport("gdi32")] private static extern IntPtr GetStockObject(int index);
-    [DllImport("gdi32")] private static extern nint CreateRoundRectRgn(int left, int top, int right, int bottom, int width, int height);
-    [DllImport("dwmapi")] private static extern int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);
+    private static bool GetCursorPos(out (int X, int Y) point) => WindowKit.GetCursor(out point);
+    private static short GetAsyncKeyState(int key) => (short)(WindowKit.LeftButtonDown() ? 0x8000 : 0);
 }
