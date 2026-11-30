@@ -55,6 +55,9 @@ internal static class WindowKit
         window.AppWindow.SetPresenter(presenter);
         window.AppWindow.IsShownInSwitchers = false;
         var handle = WindowNative.GetWindowHandle(window);
+        // WinUI re-applies WS_DLGFRAME and WS_SYSMENU after any style change from outside (window.log in the VM showed
+        // them surviving SetWindowLongPtr), so intercept the style change itself and remove the non-client area.
+        SetWindowSubclass(handle, FrameGuard, 7, 0);
         var style = GetWindowLongPtr(handle, -20).ToInt64() | 0x80; // WS_EX_TOOLWINDOW: no taskbar button
         style = noActivate ? style | 0x08000000 : style & ~0x08000000L; // WS_EX_NOACTIVATE
         _ = SetWindowLongPtr(handle, -20, new IntPtr(style));
@@ -83,6 +86,27 @@ internal static class WindowKit
         var shadow = DwmSetWindowAttribute(handle, 2, ref noShadow, sizeof(int));
         Log($"{window.Title}: style=0x{GetWindowLongPtr(handle, -16).ToInt64():X} ex=0x{GetWindowLongPtr(handle, -20).ToInt64():X} corner={_cornerResult} border=0x{border:X} shadow=0x{shadow:X}");
     }
+
+    private delegate nint SubclassProc(nint hwnd, uint message, nuint wParam, nint lParam, nuint id, nuint data);
+    private static readonly SubclassProc FrameGuard = FrameGuardProc; // static: the delegate must outlive every window
+    private const uint FrameBits = 0x00C00000 | 0x00800000 | 0x00400000 | 0x00040000 | 0x00080000 | 0x00020000 | 0x00010000;
+
+    [StructLayout(LayoutKind.Sequential)] private struct StyleStruct { public uint Old; public uint New; }
+
+    private static nint FrameGuardProc(nint hwnd, uint message, nuint wParam, nint lParam, nuint id, nuint data)
+    {
+        if (message == 0x007C && unchecked((int)(long)wParam) == -16 && lParam != 0) // WM_STYLECHANGING, GWL_STYLE
+        {
+            var styles = Marshal.PtrToStructure<StyleStruct>(lParam);
+            styles.New = (styles.New & ~FrameBits) | 0x80000000;
+            Marshal.StructureToPtr(styles, lParam, false);
+        }
+        else if (message == 0x0083 && wParam != 0) return 0; // WM_NCCALCSIZE: the client area is the whole window
+        return DefSubclassProc(hwnd, message, wParam, lParam);
+    }
+
+    [DllImport("comctl32")] private static extern bool SetWindowSubclass(nint hwnd, SubclassProc callback, nuint id, nuint data);
+    [DllImport("comctl32")] private static extern nint DefSubclassProc(nint hwnd, uint message, nuint wParam, nint lParam);
 
     private static int _cornerResult;
     private static void Log(string line)
