@@ -38,19 +38,23 @@ internal sealed class DesktopPresence : IDisposable
         var eyes = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, HorizontalAlignment = HorizontalAlignment.Center };
         eyes.Children.Add(left);
         eyes.Children.Add(right);
+        // Mac notch: true black, attached to the top edge, rounded lower corners, quiet when idle.
+        var black = new SolidColorBrush(Microsoft.UI.Colors.Black);
         var button = new Button
         {
-            Content = eyes, CornerRadius = new CornerRadius(14), HorizontalAlignment = HorizontalAlignment.Stretch,
-            VerticalAlignment = VerticalAlignment.Stretch, Background = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 15, 14, 14))
+            Content = eyes, CornerRadius = new CornerRadius(0, 0, 16, 16), HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch, Background = black, BorderThickness = new Thickness(0), Padding = new Thickness(0, 2, 0, 0)
         };
+        button.Resources["ButtonBackgroundPointerOver"] = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 18, 18, 18));
+        button.Resources["ButtonBackgroundPressed"] = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 24, 24, 24));
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, "Open Iris");
         button.Click += (_, _) => BringForward();
         activityBorder = new Border
         {
-            CornerRadius = new CornerRadius(17), Padding = new Thickness(2),
+            CornerRadius = new CornerRadius(0, 0, 18, 18), Background = black,
             Child = button
         };
-        capsule.Content = new Grid { Children = { activityBorder }, RequestedTheme = ElementTheme.Dark };
+        capsule.Content = new Grid { Children = { activityBorder }, Background = black, RequestedTheme = ElementTheme.Dark };
         capsule.Title = "Iris capsule";
         var presenter = OverlappedPresenter.Create();
         presenter.SetBorderAndTitleBar(false, false);
@@ -58,6 +62,12 @@ internal sealed class DesktopPresence : IDisposable
         presenter.IsResizable = presenter.IsMaximizable = presenter.IsMinimizable = false;
         capsule.AppWindow.SetPresenter(presenter);
         capsule.AppWindow.IsShownInSwitchers = false;
+        // Remove Windows 11's rounded frame and 1-pixel light border so only the black notch shows.
+        var capsuleHandle = WindowNative.GetWindowHandle(capsule);
+        var noRound = 1; // DWMWCP_DONOTROUND
+        _ = DwmSetWindowAttribute(capsuleHandle, 33, ref noRound, sizeof(int));
+        var noBorder = unchecked((int)0xFFFFFFFE); // DWMWA_COLOR_NONE
+        _ = DwmSetWindowAttribute(capsuleHandle, 34, ref noBorder, sizeof(int));
         capsule.AppWindow.Closing += (_, args) =>
         {
             if (closing) return;
@@ -88,7 +98,7 @@ internal sealed class DesktopPresence : IDisposable
 
     public void SetWorking(bool working)
     {
-        activityBorder.BorderThickness = working ? new Thickness(1.5) : new Thickness(0);
+        activityBorder.BorderThickness = working ? new Thickness(1.5, 0, 1.5, 1.5) : new Thickness(0);
         activityBorder.BorderBrush = working ? accent : null;
     }
 
@@ -124,9 +134,9 @@ internal sealed class DesktopPresence : IDisposable
         if (!enabled || ForegroundIsFullscreen()) { capsule.AppWindow.Hide(); return; }
         var area = DisplayArea.GetFromWindowId(main.AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
         var scale = Math.Max(96u, GetDpiForWindow(handle)) / 96.0;
-        var width = (int)Math.Round(94 * scale);
-        var height = (int)Math.Round(37 * scale);
-        capsule.AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - width) / 2, area.Y + 8, width, height));
+        var width = (int)Math.Round(124 * scale);
+        var height = (int)Math.Round(34 * scale);
+        capsule.AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - width) / 2, area.Y, width, height));
         if (!capsule.AppWindow.IsVisible) capsule.AppWindow.Show(false);
     }
 
@@ -172,6 +182,7 @@ internal sealed class DesktopPresence : IDisposable
     private delegate void WinEventProc(nint hook, uint eventType, nint hwnd, int objectId, int childId, uint thread, uint time);
     [StructLayout(LayoutKind.Sequential)] private struct WindowRect { public int Left, Top, Right, Bottom; }
 
+    [DllImport("dwmapi")] private static extern int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);
     [DllImport("comctl32")] private static extern bool SetWindowSubclass(nint hwnd, SubclassProc callback, nuint id, nuint data);
     [DllImport("comctl32")] private static extern bool RemoveWindowSubclass(nint hwnd, SubclassProc callback, nuint id);
     [DllImport("comctl32")] private static extern nint DefSubclassProc(nint hwnd, uint message, nuint wParam, nint lParam);
