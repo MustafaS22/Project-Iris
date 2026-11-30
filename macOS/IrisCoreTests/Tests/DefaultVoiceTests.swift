@@ -13,7 +13,7 @@ final class DefaultVoiceTests: XCTestCase {
     }
 
     func testAdditionalFishVoicesRoundTripThroughPreferences() throws {
-        for voice in [FishVoice.surya, .kratos] {
+        for voice in [FishVoice.surya, .suryaOld, .kratos] {
             var preferences = Preferences()
             preferences.fishVoice = voice.rawValue
             let restored = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(preferences))

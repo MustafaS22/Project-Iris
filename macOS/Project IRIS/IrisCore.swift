@@ -22,10 +22,12 @@ enum KnowledgeSource: String, Codable, CaseIterable {
 }
 
 enum FishVoice: String, CaseIterable, Identifiable {
-    case simonne, ananya, tamanna, surya, kratos
+    case simonne, ananya, tamanna, surya
+    case suryaOld = "surya-old"
+    case kratos
 
     var id: String { rawValue }
-    var title: String { rawValue.capitalized }
+    var title: String { self == .suryaOld ? "Surya Old" : rawValue.capitalized }
 }
 
 struct Preferences: Codable, Equatable {
