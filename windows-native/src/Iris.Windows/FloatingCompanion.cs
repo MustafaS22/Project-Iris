@@ -169,7 +169,7 @@ internal sealed class FloatingCompanion
         var area = Area(null);
         var size = new SizeInt32((int)(FaceWidth * scale), (int)(FaceHeight * scale));
         var origin = new PointInt32(area.X + area.Width - size.Width - (int)(30 * scale), area.Y + area.Height - size.Height - (int)(130 * scale));
-        face.AppWindow.MoveAndResize(new RectInt32(origin.X, origin.Y, size.Width, size.Height));
+        WindowKit.MoveAndResize(face, new RectInt32(origin.X, origin.Y, size.Width, size.Height));
         WindowKit.Show(face, false);
         visible = true;
         lastInteraction = Environment.TickCount64;
@@ -205,7 +205,7 @@ internal sealed class FloatingCompanion
         if (x + width > area.X + area.Width) x = f.X - width - (int)(10 * scale);
         x = Math.Clamp(x, area.X, Math.Max(area.X, area.X + area.Width - width));
         var y = Math.Clamp(f.Y + (fs.Height - height) / 2, area.Y, Math.Max(area.Y, area.Y + area.Height - height));
-        typing.AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
+        WindowKit.MoveAndResize(typing, new RectInt32(x, y, width, height));
         WindowKit.Show(typing, true);
         typingBox.Text = "";
         typingBox.Focus(FocusState.Programmatic);
@@ -297,7 +297,7 @@ internal sealed class FloatingCompanion
         var x = Math.Clamp(f.X + (fs.Width - width) / 2, area.X, Math.Max(area.X, area.X + area.Width - width));
         var y = f.Y + fs.Height + (int)(6 * scale);
         if (y + height > area.Y + area.Height) y = f.Y - height - (int)(6 * scale); // flip above near the bottom edge
-        controls.AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
+        WindowKit.MoveAndResize(controls, new RectInt32(x, y, width, height));
         WindowKit.Show(controls, false);
         controlsVisible = true;
     }

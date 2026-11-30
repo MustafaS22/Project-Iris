@@ -75,12 +75,44 @@ internal static class WindowKit
     {
         var handle = WindowNative.GetWindowHandle(window);
         var none = 1; // DWMWCP_DONOTROUND
-        _ = DwmSetWindowAttribute(handle, 33, ref none, sizeof(int));
+        _cornerResult = DwmSetWindowAttribute(handle, 33, ref none, sizeof(int));
         var noBorder = unchecked((int)0xFFFFFFFE); // DWMWA_COLOR_NONE: no 1-pixel frame outline
-        _ = DwmSetWindowAttribute(handle, 34, ref noBorder, sizeof(int));
+        var border = DwmSetWindowAttribute(handle, 34, ref noBorder, sizeof(int));
         var noShadow = 1; // DWMNCRP_DISABLED
-        _ = DwmSetWindowAttribute(handle, 2, ref noShadow, sizeof(int));
+        var shadow = DwmSetWindowAttribute(handle, 2, ref noShadow, sizeof(int));
+        Log($"{window.Title}: style=0x{GetWindowLongPtr(handle, -16).ToInt64():X} ex=0x{GetWindowLongPtr(handle, -20).ToInt64():X} corner={_cornerResult} border=0x{border:X} shadow=0x{shadow:X}");
     }
+
+    private static int _cornerResult;
+    private static void Log(string line)
+    {
+        try
+        {
+            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AriZe", "Iris");
+            Directory.CreateDirectory(directory);
+            File.AppendAllText(Path.Combine(directory, "window.log"), DateTime.Now.ToString("HH:mm:ss ") + line + Environment.NewLine);
+        }
+        catch (Exception) { /* diagnostics only */ }
+    }
+
+    /// Whatever Windows draws at the window edge (a 1-2 pixel outline was seen in the VM) is removed by clipping the
+    /// window to a rectangle inset by 2 pixels. Shapes are drawn well inside it.
+    private const int Inset = 2;
+    public static void MoveAndResize(Window window, global::Windows.Graphics.RectInt32 rect)
+    {
+        window.AppWindow.MoveAndResize(rect);
+        Trim(window, rect.Width, rect.Height);
+    }
+
+    public static void Trim(Window window, int width, int height)
+    {
+        var handle = WindowNative.GetWindowHandle(window);
+        var region = CreateRectRgn(Inset, Inset, Math.Max(Inset + 1, width - Inset), Math.Max(Inset + 1, height - Inset));
+        _ = SetWindowRgn(handle, region, true);
+    }
+
+    [DllImport("user32")] private static extern int SetWindowRgn(nint hwnd, nint region, bool redraw);
+    [DllImport("gdi32")] private static extern nint CreateRectRgn(int left, int top, int right, int bottom);
 
     public static void Show(Window window, bool activate)
     {
