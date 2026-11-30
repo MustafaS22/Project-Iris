@@ -1,6 +1,6 @@
 using Iris.Core;
 using Microsoft.UI;
-using Microsoft.UI.Text;
+using FontWeights = Microsoft.UI.Text.FontWeights;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -67,7 +67,7 @@ internal static class MarkdownView
         }
     }
 
-    private static TextBlock Text(IReadOnlyList<MdSpan> spans, Brush foreground, Brush accent, double size, FontWeight weight)
+    private static TextBlock Text(IReadOnlyList<MdSpan> spans, Brush foreground, Brush accent, double size, global::Windows.UI.Text.FontWeight weight)
     {
         var block = new TextBlock { TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, FontSize = size, LineHeight = size * 1.5, Foreground = foreground, FontWeight = weight };
         foreach (var span in spans)
