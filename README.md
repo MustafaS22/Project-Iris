@@ -46,9 +46,9 @@ On Mac, open the DMG, drag Iris to Applications, and launch it from there. Onboa
 
 ### Default voice
 
-Iris uses Fish Audio as its **Default** voice provider in **Settings → Voice & speech**. Select Default and press **Preview voice** to try Simonne, the shared Iris voice. Users can speak with her without entering an API key. Replies can stream as Iris writes, and **Stop** cancels playback.
+Iris uses Fish Audio as its **Default** voice provider in **Settings → Voice & speech**. Select Simonne, Ananya, Tamanna, Surya, Surya Old, or Kratos and press **Preview voice**. The shared Iris service handles speech without requiring a personal Fish Audio key. Replies can stream as Iris writes, and **Stop** cancels playback.
 
-Simonne requires an internet connection. Reply text passes through AriZe’s voice service to Fish Audio. The service uses the free speech model, with shared request limits and availability governed by Fish Audio. The API key is held in server secret settings. The app source contains the client integration and public service address. Gemini and VoiceBox remain selectable. Older macOS-voice selections use Default.
+The shared voices require an internet connection. Reply text passes through AriZe’s voice service to Fish Audio. The service uses the free speech model, with shared request limits and availability governed by Fish Audio. The API key is held in server secret settings. The app source contains the client integration and public service address. Gemini and VoiceBox remain selectable. Older macOS-voice selections use Default.
 
 ## Build and test
 
@@ -67,3 +67,7 @@ For Google sign-in, copy the [example OAuth configuration](macOS/Configuration/G
 [Report an app issue](https://github.com/MustafaS22/Project-Iris/issues) · [Privacy](https://projectiris.lovelyabbey.chatgpt.site/privacy) · [Source manifest](SOURCE_MANIFEST.json) · [Release tooling](tools/)
 
 Built by **AriZe**. Third-party assets and dependencies retain their own terms. This repository carries no additional blanket license.
+
+## Developer handover
+
+Start with [CLAUDE.md](CLAUDE.md) and the [maintainer handover](docs/handover/HANDOVER_SUMMARY.md). The [feature inventory](docs/handover/FEATURE_INVENTORY.md) points to the code behind each experience. For native Windows development, use the [parity matrix](docs/windows/FEATURE_PARITY_MATRIX.md) and [Windows build guide](docs/windows/CROSS_PLATFORM_BUILD_GUIDE.md).

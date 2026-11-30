@@ -1,0 +1,17 @@
+# Windows testing and acceptance
+
+Save evidence with commit, OS build, device/VM, processor architecture, display scaling, permissions, signer and exact result. Use disposable users, documents, provider fixtures and app windows.
+
+| Gate | Cases | Required observation |
+|---|---|---|
+| Build | Native Debug ARM64 and Release ARM64/x64, clean locked restore | Real XAML compilation, matching executable, hash and build logs. |
+| Core/chat | Text stream, Stop, thread switch, export, restart, quota, offline and corrupt storage | Correct thread receives each response, saved records load, originals survive corruption. |
+| Shell | Capsule, Ctrl+Alt+Space and collision, foreground changes, taskbar edges, fullscreen, mixed scaling and unplug | Capsule anchors correctly and does not steal focus. Overlay clears when hidden. |
+| Accessibility | Narrator, high contrast, large text, reduced motion and keyboard-only | Focus order and accessible status remain usable through dialogs, panes and capsule. |
+| Voice and capture | First-run allow/deny, revoke and retry, speech cancellation, target window chooser, protected content | One output stream, recoverable permission state, content captured only for chosen target. |
+| Computer work | Known app launch, app switch, changed control, input during planning, cancel during review and stale target | Correct window verified and no stale input sent. Receipts record what occurred. Expand to multi-step local fixtures as implemented. |
+| MCP and agents | Trusted mock endpoint, denied call, reconnect, concurrent jobs, Stop, relaunch | Only reviewed call executes, duplicate mutations do not replay, interrupted work remains paused. |
+| Generation and memory | Cloudflare fixture, scoped save, failure/cancel, attachment size, memory provenance | Real file only on success, actionable errors, deleted sources no longer contribute. |
+| Installation | Clean signed MSIX, Start launch, upgrade, interrupted update, uninstall under expected policy | Correct publisher/version, data behavior recorded, recovery works. Verify on ARM64 and x64. |
+
+Use build logs and visible behavior as distinct evidence. Record p50/p95 startup, capture, first response time, idle CPU and working set after native acceptance. Compare repeat runs with the same model and hardware. [Existing checks](../../windows-native/docs/VERIFICATION.md)
