@@ -1,0 +1,8 @@
+# Windows interaction guidelines
+
+- **Capsule.** Center the collapsed dark housing at the active monitor's top work-area edge. Preserve the eye silhouette. Keep compact state readable and use subtle accent when expanded. Compare to Mac 272×33 pt fallback geometry visually, then choose Windows DIPs and minimum touch/keyboard targets.
+- **Placement.** React to display attach, work-area and DPI changes, fullscreen, foreground and taskbar placement. Avoid hiding titlebar controls. Use an owned overlay that stays out of the taskbar. Launching the full workspace should engage normal Windows focus/taskbar behavior.
+- **Feedback.** During a task, use exterior glow and an accent pointer with a rounded silhouette. Clear them on terminal, cancel and failure. Respect reduced motion. Prefer semantic actions, with visual pointer support that never steals focus. Keep actual click and display coordinates tied to observed targets.
+- **Privacy and onboarding.** A draggable small coach guides real shortcuts and voice interaction. Prompts clearly state which OS capability is requested and return focus to the correct surface after dismissal. A refusal should keep ordinary chat available.
+- **Accessibility.** Prefer native controls, meaningful accessible names, announced task state and visible focus order. Test Narrator, high contrast, 200% DPI, keyboard-only, long locales and reduced motion. Adapt typography to the platform and keep warm Iris accents.
+- **Reference checks.** Compare states directly with Mac screenshots in the [repository gallery](../../docs/screenshots/) and current Mac builds. Verify crop, rhythm and behavior on Windows before declaring parity. [Mac tokens](../handover/DESIGN_SYSTEM.md)

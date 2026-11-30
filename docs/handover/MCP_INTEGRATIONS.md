@@ -1,0 +1,9 @@
+# MCP connections
+
+IrisMCPManager in [IrisMCP.swift](../../macOS/Project%20IRIS/IrisMCP.swift) integrates the official Swift SDK. Iris is a client of configured local stdio processes or HTTPS Streamable HTTP endpoints, with localhost HTTP allowed. It can also serve built-in computer tools over stdio as IrisComputerMCPServer via the app executable's `--iris-computer-use-mcp` argument.
+
+- **Configure** in Settings. Imported entries start disabled. Trust and enable an exact executable/argument list or endpoint. Save Bearer credentials and imported environment values in Keychain. Plain configuration contains identifiers and paths. Removing a server clears its connection and credential records.
+- **Discover** tools and available resources/prompts after initialization. Diagnostics and ping/health are bounded. Do not equate a discoverable tool with a healthy action provider. Disconnection removes stale tools and stops local child processes. Avoid automatic replay of mutations after an ambiguous failure.
+- **Route** within ComputerUseSession. External metadata and results are untrusted context. Each external call goes through review. Native stdio tools have their own mutation confirmation boundary. Local MCP programs run with the user's privileges.
+- **Browser** uses the isolated Playwright MCP preset when enabled. It requires the approved Node/browser environment. Native browser controls and this isolated session can target different tabs/profiles. Confirm the selected environment first. [Configuration and fixture instructions](../../macOS/Documentation/ComputerUse/Setup.md)
+- **Windows RC** manually connects to one endpoint at a time, discovers tools and presents endpoint/tool/arguments before a call. Token is session-only. Native stdio supervision, persistent profiles, resources/prompts and model routing are parity work. [Windows client](../../windows-native/src/Iris.Core/McpClient.cs)

@@ -1,0 +1,17 @@
+# Platform API mapping
+
+Use the smallest platform adapter that supports each behavior. The Windows column labels current footholds and proposed additions.
+
+| macOS surface | Windows equivalent | Adapter boundary and proof |
+|---|---|---|
+| AppKit windows, Spaces, Dock, notch | WinUI AppWindow and owned Win32 overlay HWND. DesktopPresence already supplies a basic capsule. | Use work area and monitor APIs, foreground notifications and per-monitor DPI. Test snapped, fullscreen, primary-display change and taskbar edges. |
+| AXUIElement focus, semantic input and tree inspection | Windows UI Automation client and provider patterns such as Invoke, Value and Text. Proposed. | Match process, window, runtime ID and supported pattern. Scope tree walks. Recheck focus and secure fields. Test native and browser fixtures. [UI Automation](https://learn.microsoft.com/en-us/windows/win32/winauto/entry-uiauto-win32) |
+| ScreenCaptureKit and Vision | Windows Graphics Capture picker and local OCR already represented. | Verify single-frame lifetime, explicit consent, target window, size and protected surfaces. Project coordinates from frame pixels to HWND and screen physical units only after calibration. [Screen capture](https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture) |
+| CGEvent fallback | Win32 SendInput for the focused target, after semantic routes. Proposed. | Respect foreground and integrity restrictions. Test user interruption and denied/elevated target. Never synthesize an approval on a secure desktop. [SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput) |
+| NSWorkspace app launch and discovery | DesktopTools fixed launches and process verification today. Extend with explicit known app identity, window enumeration and activation checks. | Verify OS window handle and observed foreground before reporting launch. Preserve cancellation between launch and first action. |
+| Carbon and keyboard monitors | RegisterHotKey and WM_HOTKEY in the capsule path. | Add remappable shortcuts with collision feedback. For drafting, bind to actual foreground editor and test modifier side/layout behavior. |
+| Apple Speech and AVFoundation | NativeSpeech uses Windows speech recognition and synthesis. | Keep local/remote engine consent, microphone session and speech output separate. Introduce provider PCM with serialized playback. |
+| Keychain and bookmarks | UserVault current-user DPAPI, WinUI-backed file pickers. | Establish scoped path policy before adding persistent folders. Verify denial, revocation and data separation per OS user. |
+| EventKit and Mac application databases | Cloud service APIs where the account supports them, plus user-selected imports. | Apply equivalent read scopes, explain unavailable Apple stores. Avoid silently broadening imports. |
+| Notifications, login items, background | Windows App SDK notification identity, optional packaged StartupTask or supported unpackaged startup registration. Proposed. | Verify minimized, suppressed, duplicate and sleep/wake flows. No always-on capture or recording requirement. |
+| Sparkle, DMG and Keychain signature | Existing MakeAppx MSIX manifest and optional SignTool. App Installer/update discovery proposed. | Align manifest identity, package signer and update feed. Test upgrades and trust separately on ARM64 and x64. [MSIX signatures](https://learn.microsoft.com/en-us/windows/msix/package/sign-app-package-using-signtool) |
