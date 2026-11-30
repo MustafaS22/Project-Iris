@@ -417,8 +417,8 @@ internal sealed class OnboardingWindow
         }
         Row(!string.IsNullOrWhiteSpace(settings.Model), $"{ProviderName(settings.Provider)} is set up with {settings.Model}.", "Connect an AI in Settings › AI before your first question.");
         Row(true, "Your accent is chosen. Change it any time in Settings › Appearance.", "");
-        Row(done.Contains(steps[3].Title) || notchTried, "You opened the notch.", "Try Ctrl + Alt + Space or click the notch at the top of your display.");
-        Row(done.Contains(steps[4].Title) || floatingTried, "You showed floating Iris.", "Try Ctrl + Alt + F whenever you want Iris on your desktop.");
+        Row(notchTried, "You opened the notch.", "Try Ctrl + Alt + Space or click the notch at the top of your display.");
+        Row(floatingTried, "You showed floating Iris.", "Try Ctrl + Alt + F whenever you want Iris on your desktop.");
         Row(voices > 0, "A Windows voice is available for Read aloud.", "Install a voice in Windows Settings › Time & language › Speech to hear replies.");
         panel.Children.Add(new TextBlock { Text = "Everything here is optional and can be changed later in Settings. Replay this setup from Settings › Appearance.", FontSize = 13, Foreground = Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
         return Card(panel);
@@ -445,7 +445,7 @@ internal sealed class OnboardingWindow
     private void OnFloating()
     {
         if (closed) return;
-        floatingTried = main.FloatingVisible || floatingTried;
+        floatingTried |= main.FloatingVisible;
         window.DispatcherQueue.TryEnqueue(() =>
         {
             floatingStatus.Text = main.FloatingVisible ? "That worked. Floating Iris is on your desktop. Hover it for controls." : "Hidden. Press Ctrl + Alt + F to bring it back.";

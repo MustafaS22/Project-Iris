@@ -711,7 +711,7 @@ public sealed partial class MainWindow : Window
         if (closed) return;
         if (show) floating.Show(); else floating.Hide();
         FloatingToggle.IsOn = show;
-        FloatingToggled?.Invoke();
+        if (persist) FloatingToggled?.Invoke(); // only a user action counts as trying it, not a settings refresh
         if (!persist || workspace.Settings.Floating == show) return;
         workspace = workspace with { Settings = workspace.Settings with { Floating = show } };
         await SaveAsync();
