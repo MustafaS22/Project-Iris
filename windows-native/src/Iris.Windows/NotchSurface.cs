@@ -120,7 +120,7 @@ internal sealed class NotchSurface
     private void BuildHeader()
     {
         var eyes = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, VerticalAlignment = VerticalAlignment.Center, RenderTransform = gaze, Children = { leftEye, rightEye } };
-        var eyeHost = new Border { Width = 48, Height = 34, VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(8, 0, 0, 0), Child = eyes, Background = Clear };
+        var eyeHost = new Border { Width = 48, Height = 34, VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(20, 0, 0, 0), Child = eyes, Background = Clear };
         eyeHost.Tapped += (_, args) => { args.Handled = true; if (Expanded) Collapse(); else Expand("home"); };
         AutomationProperties.SetName(eyeHost, "Iris");
 
@@ -153,7 +153,7 @@ internal sealed class NotchSurface
         modes.Padding = new Thickness(3);
         modes.HorizontalAlignment = HorizontalAlignment.Left;
         modes.VerticalAlignment = VerticalAlignment.Center;
-        modes.Margin = new Thickness(62, 0, 0, 0);
+        modes.Margin = new Thickness(74, 0, 0, 0);
 
         var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
         tools.Children.Add(IconButton("", "Open workspace", () => { main.OpenWorkspace("chat"); Collapse(); }, 30, 30));
@@ -342,6 +342,17 @@ internal sealed class NotchSurface
         from = progress;
         target = 1;
         started = Environment.TickCount64;
+        // Mac IrisNotchBackground: black fading to a faint accent glow toward the bottom while expanded.
+        var tint = accent is SolidColorBrush solid ? solid.Color : global::Windows.UI.Color.FromArgb(255, 234, 188, 143);
+        shape.Fill = new LinearGradientBrush
+        {
+            StartPoint = new global::Windows.Foundation.Point(.5, 0), EndPoint = new global::Windows.Foundation.Point(.5, 1),
+            GradientStops =
+            {
+                new GradientStop { Color = Colors.Black, Offset = 0 }, new GradientStop { Color = Colors.Black, Offset = .23 },
+                new GradientStop { Color = global::Windows.UI.Color.FromArgb(255, (byte)(tint.R * .10), (byte)(tint.G * .10), (byte)(tint.B * .10)), Offset = 1 }
+            }
+        };
         WindowKit.SetNoActivate(window, false);
         Place(ExpandedWidth, ExpandedHeight);
         WindowKit.Show(window, true);
@@ -371,6 +382,7 @@ internal sealed class NotchSurface
             controls.Visibility = Visibility.Collapsed;
             body.Visibility = Visibility.Collapsed;
             compactTail.Visibility = Visibility.Visible;
+            shape.Fill = Ink;
             WindowKit.SetNoActivate(window, true);
             Refresh();
         }
