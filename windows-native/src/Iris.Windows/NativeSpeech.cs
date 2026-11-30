@@ -13,6 +13,10 @@ internal sealed class NativeSpeech : IDisposable
     private CancellationTokenSource? utterance;
     private bool disposed;
 
+    /// Chosen installed voice (empty: Windows default) and speaking rate (1.0 normal).
+    public string VoiceId { get; set; } = "";
+    public double Rate { get; set; } = 1.0;
+
     public async Task<string> DictateAsync()
     {
         ObjectDisposedException.ThrowIf(disposed, this);
@@ -31,6 +35,9 @@ internal sealed class NativeSpeech : IDisposable
         utterance?.Cancel();
         var output = player ??= new MediaPlayer { AutoPlay = false };
         var voice = synthesizer ??= new SpeechSynthesizer();
+        var chosen = SpeechSynthesizer.AllVoices.FirstOrDefault(entry => entry.Id == VoiceId);
+        if (chosen is not null) voice.Voice = chosen;
+        voice.Options.SpeakingRate = Math.Clamp(Rate, 0.5, 2.0);
         output.Pause();
         output.Source = null;
         audio?.Dispose();

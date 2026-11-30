@@ -410,60 +410,149 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- Settings -->
+                <!-- Settings: Appearance, Voice, AI, Computer and Privacy sections (Mac: DESIGN.md Settings) -->
                 <ScrollViewer x:Name="SettingsPage" Visibility="Collapsed" Padding="40,30,40,30">
                     <StackPanel Spacing="20" MaxWidth="1000">
                         <StackPanel Spacing="6">
                             <TextBlock Text="Settings" Style="{StaticResource IrisPageTitle}"/>
-                            <TextBlock Text="AI, appearance and privacy for Iris on this PC." Style="{StaticResource IrisSubtitle}"/>
+                            <TextBlock Text="Appearance, voice, AI, computer access and privacy for Iris on this PC." Style="{StaticResource IrisSubtitle}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="28">
+                            <Button x:Name="SetTabAppearance" Tag="appearance" Click="SettingsTabClick" Style="{StaticResource IrisTabButton}" Content="Appearance"/>
+                            <Button x:Name="SetTabVoice" Tag="voice" Click="SettingsTabClick" Style="{StaticResource IrisTabButton}" Content="Voice"/>
+                            <Button x:Name="SetTabAi" Tag="ai" Click="SettingsTabClick" Style="{StaticResource IrisTabButton}" Content="AI"/>
+                            <Button x:Name="SetTabComputer" Tag="computer" Click="SettingsTabClick" Style="{StaticResource IrisTabButton}" Content="Computer"/>
+                            <Button x:Name="SetTabPrivacy" Tag="privacy" Click="SettingsTabClick" Style="{StaticResource IrisTabButton}" Content="Privacy"/>
                         </StackPanel>
 
-                        <Border Style="{StaticResource IrisCard}">
-                            <StackPanel Spacing="14">
-                                <TextBlock Text="AI" Style="{StaticResource IrisSectionTitle}"/>
-                                <ComboBox x:Name="Provider" Header="Chat provider" SelectionChanged="ProviderChanged" MinWidth="320" MinHeight="44">
-                                    <ComboBoxItem Content="Local / OpenAI-compatible"/>
-                                    <ComboBoxItem Content="OpenAI API"/>
-                                    <ComboBoxItem Content="Gemini API"/>
-                                </ComboBox>
-                                <TextBox x:Name="EndpointField" Header="Local endpoint" PlaceholderText="http://127.0.0.1:1234/v1" MinHeight="44"/>
-                                <TextBox x:Name="ModelField" Header="Model ID" MinHeight="44"/>
-                                <PasswordBox x:Name="ApiKey" Header="API key" PlaceholderText="Leave empty to retain the saved key" MinHeight="44"/>
-                                <Button Content="Remove saved key for selected provider" Click="ClearKey" Style="{StaticResource IrisPillButton}"/>
-                            </StackPanel>
-                        </Border>
+                        <StackPanel x:Name="SetAppearance" Spacing="20">
+                            <Border Style="{StaticResource IrisCard}">
+                                <StackPanel Spacing="14">
+                                    <TextBlock Text="Theme" Style="{StaticResource IrisSectionTitle}"/>
+                                    <TextBlock Text="The accent colors the eyes, your messages and focus. Previews show the notch and the floating face." Style="{StaticResource IrisCaption}"/>
+                                    <ItemsRepeater x:Name="ThemeGrid">
+                                        <ItemsRepeater.Layout>
+                                            <UniformGridLayout MinItemWidth="176" MinItemHeight="140" MinRowSpacing="12" MinColumnSpacing="12"/>
+                                        </ItemsRepeater.Layout>
+                                    </ItemsRepeater>
+                                    <Slider x:Name="HueSlider" Header="Custom hue" Minimum="0" Maximum="359" Value="210" ValueChanged="HueChanged" MaxWidth="460" HorizontalAlignment="Left"
+                                            AutomationProperties.Name="Custom accent hue"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource IrisCard}">
+                                <StackPanel Spacing="14">
+                                    <TextBlock Text="Presence" Style="{StaticResource IrisSectionTitle}"/>
+                                    <ToggleSwitch x:Name="CapsuleToggle" Header="Notch at the top of the display"/>
+                                    <ToggleSwitch x:Name="FloatingToggle" Header="Floating Iris over the desktop (Ctrl + Alt + F)"/>
+                                    <ToggleSwitch x:Name="RoamingToggle" Header="Let floating Iris roam slowly"/>
+                                    <ToggleSwitch x:Name="MotionToggle" Header="Reduce Iris motion"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource IrisCard}">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="Shortcuts" Style="{StaticResource IrisSectionTitle}"/>
+                                    <TextBlock x:Name="ShortcutStatus" Style="{StaticResource IrisCaption}"/>
+                                    <TextBlock Style="{StaticResource IrisSubtitle}" FontSize="14"
+                                               Text="Ctrl + Alt + Space  ·  open or close the notch&#10;Ctrl + Alt + F  ·  show or hide floating Iris&#10;Ctrl + Alt + T  ·  type to floating Iris&#10;Esc  ·  collapse the notch"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
 
-                        <Border Style="{StaticResource IrisCard}">
-                            <StackPanel Spacing="14">
-                                <TextBlock Text="Image generation" Style="{StaticResource IrisSectionTitle}"/>
-                                <TextBox x:Name="CloudflareAccount" Header="Cloudflare Account ID" MinHeight="44"/>
-                                <PasswordBox x:Name="CloudflareToken" Header="Workers AI token" MinHeight="44"/>
-                                <Button Content="Remove saved Workers AI token" Click="ClearImageKey" Style="{StaticResource IrisPillButton}"/>
-                            </StackPanel>
-                        </Border>
+                        <StackPanel x:Name="SetVoice" Spacing="20" Visibility="Collapsed">
+                            <Border Style="{StaticResource IrisCard}">
+                                <StackPanel Spacing="14">
+                                    <TextBlock Text="Voice and speech" Style="{StaticResource IrisSectionTitle}"/>
+                                    <TextBlock Style="{StaticResource IrisCaption}"
+                                               Text="Iris reads replies with a voice installed in Windows. Speech stays on this PC; no audio is sent to a provider. Dictation uses Windows speech recognition."/>
+                                    <ComboBox x:Name="VoicePicker" Header="Voice" MinWidth="360" MinHeight="44" AutomationProperties.Name="Voice"/>
+                                    <Slider x:Name="RateSlider" Header="Speaking speed" Minimum="0.6" Maximum="1.6" StepFrequency="0.05" Value="1" MaxWidth="360" HorizontalAlignment="Left"
+                                            AutomationProperties.Name="Speaking speed"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <Button Content="Preview voice" Click="PreviewVoice" Style="{StaticResource IrisPrimaryButton}"/>
+                                        <Button Content="Windows speech settings" Click="OpenSpeechSettings" Style="{StaticResource IrisPillButton}"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="VoiceNote" Style="{StaticResource IrisCaption}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
 
-                        <Border Style="{StaticResource IrisCard}">
-                            <StackPanel Spacing="14">
-                                <TextBlock Text="Appearance" Style="{StaticResource IrisSectionTitle}"/>
-                                <ComboBox x:Name="Theme" Header="Accent color" MinWidth="240" MinHeight="44">
-                                    <ComboBoxItem Content="Apricot"/><ComboBoxItem Content="Lavender"/>
-                                    <ComboBoxItem Content="Sage"/><ComboBoxItem Content="Ocean"/>
-                                </ComboBox>
-                                <ToggleSwitch x:Name="CapsuleToggle" Header="Top-center capsule"/>
-                                <ToggleSwitch x:Name="FloatingToggle" Header="Floating Iris over the desktop (Ctrl + Alt + F)"/>
-                                <ToggleSwitch x:Name="RoamingToggle" Header="Let floating Iris roam slowly"/>
-                                <ToggleSwitch x:Name="MotionToggle" Header="Reduce Iris motion"/>
-                                <TextBlock x:Name="ShortcutStatus" Style="{StaticResource IrisCaption}"/>
-                            </StackPanel>
-                        </Border>
+                        <StackPanel x:Name="SetAi" Spacing="20" Visibility="Collapsed">
+                            <Border Style="{StaticResource IrisCard}">
+                                <StackPanel Spacing="14">
+                                    <TextBlock Text="Chat model" Style="{StaticResource IrisSectionTitle}"/>
+                                    <ComboBox x:Name="Provider" Header="Provider" SelectionChanged="ProviderChanged" MinWidth="320" MinHeight="44">
+                                        <ComboBoxItem Content="Local / OpenAI-compatible"/>
+                                        <ComboBoxItem Content="OpenAI API"/>
+                                        <ComboBoxItem Content="Gemini API"/>
+                                    </ComboBox>
+                                    <TextBox x:Name="EndpointField" Header="Local endpoint" PlaceholderText="http://127.0.0.1:1234/v1" MinHeight="44"/>
+                                    <TextBox x:Name="ModelField" Header="Model ID" MinHeight="44"/>
+                                    <PasswordBox x:Name="ApiKey" Header="API key" PlaceholderText="Leave empty to retain the saved key" MinHeight="44"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <Button Content="Check connection" Click="CheckConnection" Style="{StaticResource IrisPrimaryButton}"/>
+                                        <Button Content="Remove saved key" Click="ClearKey" Style="{StaticResource IrisPillButton}"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="ConnectionResult" TextWrapping="Wrap" FontSize="14" AutomationProperties.LiveSetting="Polite"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource IrisCard}">
+                                <StackPanel Spacing="14">
+                                    <TextBlock Text="Image generation" Style="{StaticResource IrisSectionTitle}"/>
+                                    <TextBox x:Name="CloudflareAccount" Header="Cloudflare Account ID" MinHeight="44"/>
+                                    <PasswordBox x:Name="CloudflareToken" Header="Workers AI token" MinHeight="44"/>
+                                    <Button Content="Remove saved Workers AI token" Click="ClearImageKey" Style="{StaticResource IrisPillButton}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
 
-                        <Border Style="{StaticResource IrisCard}">
-                            <StackPanel Spacing="10">
-                                <TextBlock Text="Privacy" Style="{StaticResource IrisSectionTitle}"/>
-                                <TextBlock Style="{StaticResource IrisSubtitle}" FontSize="14"
-                                           Text="Chats and memories are stored in your Windows user profile. Sending a turn shares recent messages, matching memories and explicitly attached text with the selected provider. Windows protects saved API keys for your user account."/>
-                            </StackPanel>
-                        </Border>
+                        <StackPanel x:Name="SetComputer" Spacing="20" Visibility="Collapsed">
+                            <Border Style="{StaticResource IrisCard}">
+                                <StackPanel Spacing="14">
+                                    <TextBlock Text="Apps Iris may open" Style="{StaticResource IrisSectionTitle}"/>
+                                    <TextBlock Style="{StaticResource IrisCaption}"
+                                               Text="Iris opens only these apps, then checks that the right window reached the foreground. It never types, clicks or sends keys into other apps, and it cannot act on secure desktops or elevated windows."/>
+                                    <StackPanel x:Name="ComputerApps" Spacing="6"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource IrisCard}">
+                                <StackPanel Spacing="14">
+                                    <TextBlock Text="Windows permissions" Style="{StaticResource IrisSectionTitle}"/>
+                                    <TextBlock Style="{StaticResource IrisCaption}"
+                                               Text="Windows asks the first time Iris uses the microphone or captures a window. Change those choices in Windows Settings; Iris never resets them."/>
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <Button Content="Microphone privacy" Click="OpenMicrophoneSettings" Style="{StaticResource IrisPillButton}"/>
+                                        <Button Content="Speech privacy" Click="OpenSpeechSettings" Style="{StaticResource IrisPillButton}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel x:Name="SetPrivacy" Spacing="20" Visibility="Collapsed">
+                            <Border Style="{StaticResource IrisCard}">
+                                <StackPanel Spacing="12">
+                                    <TextBlock Text="What Iris stores" Style="{StaticResource IrisSectionTitle}"/>
+                                    <TextBlock Style="{StaticResource IrisSubtitle}" FontSize="14"
+                                               Text="Chats, memories, agent results and your knowledge library are stored in your Windows user profile. Sending a turn shares recent messages, matching memories, knowledge you marked as shared and any text you attached with the selected provider. Windows protects saved API keys for your user account."/>
+                                    <TextBlock x:Name="DataPath" Style="{StaticResource IrisCaption}" IsTextSelectionEnabled="True"/>
+                                    <Button Content="Open data folder" Click="OpenDataFolder" Style="{StaticResource IrisPillButton}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource IrisCard}">
+                                <StackPanel Spacing="12">
+                                    <TextBlock Text="Clear saved data" Style="{StaticResource IrisSectionTitle}"/>
+                                    <TextBlock Style="{StaticResource IrisCaption}" Text="Each action asks you to confirm and cannot be undone."/>
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <Button Content="Clear chats" Click="ClearChats" Style="{StaticResource IrisPillButton}"/>
+                                        <Button Content="Clear memories" Click="ClearMemories" Style="{StaticResource IrisPillButton}"/>
+                                        <Button Content="Clear agent history" Click="ClearAgents" Style="{StaticResource IrisPillButton}"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <Button Content="Clear knowledge library" Click="ClearKnowledge" Style="{StaticResource IrisPillButton}"/>
+                                        <Button Content="Remove all saved keys" Click="ClearAllKeys" Style="{StaticResource IrisPillButton}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
 
                         <StackPanel Orientation="Horizontal" Spacing="14">
                             <Button Content="Save settings" Click="SaveSettings" Style="{StaticResource IrisPrimaryButton}"/>

@@ -38,7 +38,6 @@ public sealed partial class MainWindow : Window
     private bool updatingHistory;
     private bool dictating;
     private bool closed;
-    private static readonly string[] Accents = ["Apricot", "Lavender", "Sage", "Ocean"];
 
     public SolidColorBrush Accent { get; } = new(global::Windows.UI.Color.FromArgb(255, 234, 188, 143));
     // Low-alpha accent fills used for the user's bubble and New conversation, as on the Mac.
@@ -86,8 +85,6 @@ public sealed partial class MainWindow : Window
             RoamingToggle.IsOn = roam;
             await SaveAsync();
         };
-        AppTargets.ItemsSource = DesktopTools.Names;
-        AppTargets.SelectedIndex = 0;
         ShortcutStatus.Text = presence.HasShortcut ? "Ctrl+Alt+Space opens the notch. Ctrl+Alt+F shows floating Iris and Ctrl+Alt+T opens its typing panel." : "Ctrl+Alt+Space is unavailable. Click the notch at the top of the display.";
         Closed += (_, _) =>
         {
@@ -638,7 +635,17 @@ public sealed partial class MainWindow : Window
         EndpointField.Text = settings.Endpoint;
         ModelField.Text = settings.Model;
         CloudflareAccount.Text = settings.CloudflareAccount;
-        Theme.SelectedIndex = Math.Max(0, Array.IndexOf(Accents, settings.Accent));
+        updatingSettings = true;
+        accentChoice = settings.Accent.StartsWith("hue:", StringComparison.Ordinal) || AccentPresets.Contains(settings.Accent) ? settings.Accent : "Apricot";
+        if (accentChoice.StartsWith("hue:", StringComparison.Ordinal) && int.TryParse(accentChoice[4..], out var savedHue)) HueSlider.Value = savedHue;
+        RateSlider.Value = Math.Clamp(settings.SpeechRate, 0.6, 1.6);
+        updatingSettings = false;
+        BuildThemeCards();
+        BuildComputerApps();
+        speech.VoiceId = settings.Voice;
+        speech.Rate = settings.SpeechRate;
+        if (VoicePicker.Items.Count > 0) SelectVoice(settings.Voice);
+        ShowSettingsTab();
         CapsuleToggle.IsOn = settings.Capsule;
         MotionToggle.IsOn = settings.ReduceMotion;
         FloatingToggle.IsOn = settings.Floating;
@@ -659,7 +666,8 @@ public sealed partial class MainWindow : Window
     {
         if (!savingAllowed) { Show("Workspace protected", "Settings will not be saved while the workspace needs recovery."); return; }
         var settings = new Settings((ProviderKind)Math.Max(0, Provider.SelectedIndex), EndpointField.Text.Trim(), ModelField.Text.Trim(),
-            Accents[Math.Clamp(Theme.SelectedIndex, 0, Accents.Length - 1)], CapsuleToggle.IsOn, MotionToggle.IsOn, CloudflareAccount.Text.Trim(), FloatingToggle.IsOn, RoamingToggle.IsOn);
+            AccentValue(), CapsuleToggle.IsOn, MotionToggle.IsOn, CloudflareAccount.Text.Trim(), FloatingToggle.IsOn, RoamingToggle.IsOn,
+            VoiceId(), Math.Round(RateSlider.Value, 2), DisabledAppsValue());
         try
         {
             if (!string.IsNullOrEmpty(settings.Model)) _ = ChatClient.Endpoint(settings);
@@ -773,7 +781,8 @@ public sealed partial class MainWindow : Window
     private static string Present(Exception error) => error is ArgumentException or InvalidOperationException or HttpRequestException or InvalidDataException
         ? error.Message : "The operation could not finish. Check the provider or permission and try again.";
 
-    private static global::Windows.UI.Color ThemeColor(string theme) => theme switch
+    private static global::Windows.UI.Color ThemeColor(string theme) => theme.StartsWith("hue:", StringComparison.Ordinal) && int.TryParse(theme[4..], out var hue) && hue is >= 0 and <= 359
+        ? HueColor(hue) : theme switch
     {
         "Lavender" => global::Windows.UI.Color.FromArgb(255, 192, 162, 246),
         "Sage" => global::Windows.UI.Color.FromArgb(255, 170, 201, 169),

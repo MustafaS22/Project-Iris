@@ -14,7 +14,10 @@ public sealed record Settings(
     bool ReduceMotion = false,
     string CloudflareAccount = "",
     bool Floating = false,
-    bool Roaming = true);
+    bool Roaming = true,
+    string Voice = "",
+    double SpeechRate = 1.0,
+    string DisabledApps = "");
 public sealed record Message(string Role, string Text);
 public sealed record Conversation(Guid Id, string Title, List<Message> Messages);
 public sealed record Memory(Guid Id, string Text);
