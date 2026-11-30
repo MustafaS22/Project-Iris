@@ -2,189 +2,411 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="Iris">
-    <Grid x:Name="Shell" Background="#161515" RequestedTheme="Dark" Loaded="Start">
+    <!-- Mirrors the Mac desktop workspace (docs/screenshots/assistant.jpg): charcoal sidebar with brand,
+         New conversation, destinations, recent chats, Settings and the summon hint; a 56-point header;
+         a centered live face over the transcript; an anchored composer. -->
+    <Grid x:Name="Shell" Background="{ThemeResource IrisCanvasBrush}" RequestedTheme="Dark" Loaded="Start"
+          PointerMoved="TrackPointer">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition x:Name="SidebarColumn" Width="290"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
-        <NavigationView x:Name="Navigation" Grid.ColumnSpan="2" PaneDisplayMode="Left"
-            IsBackButtonVisible="Collapsed" IsSettingsVisible="False" IsPaneToggleButtonVisible="True"
-            OpenPaneLength="220" CompactPaneLength="54" SelectionChanged="Navigate">
-            <NavigationView.PaneHeader>
-                <StackPanel Margin="12,20,0,22" Orientation="Horizontal" Spacing="10">
-                    <Border Background="#080808" CornerRadius="10" Width="34" Height="30">
-                        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Border Width="4" Height="9" CornerRadius="2" Background="{x:Bind Accent, Mode=OneWay}"/>
-                            <Border Width="4" Height="9" CornerRadius="2" Background="{x:Bind Accent, Mode=OneWay}"/>
+
+        <!-- Sidebar -->
+        <Grid x:Name="Sidebar" Background="{ThemeResource IrisSidebarBrush}" BorderBrush="{ThemeResource IrisEdgeBrush}" BorderThickness="0,0,1,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="56"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Button Style="{StaticResource IrisIconButton}" Content="&#xE700;" HorizontalAlignment="Right" Margin="0,0,16,0"
+                    Click="ToggleSidebar" ToolTipService.ToolTip="Hide sidebar" AutomationProperties.Name="Hide sidebar"/>
+
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12" Margin="22,6,0,22" VerticalAlignment="Center">
+                <Border Background="{ThemeResource IrisNotchBrush}" CornerRadius="10" Width="34" Height="34">
+                    <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Border Width="5" Height="10" CornerRadius="2.5" Background="{x:Bind Accent, Mode=OneWay}"/>
+                        <Border Width="5" Height="10" CornerRadius="2.5" Background="{x:Bind Accent, Mode=OneWay}"/>
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Iris" FontSize="30" FontWeight="Black" VerticalAlignment="Center"/>
+                <TextBlock Text="2.0" FontSize="13" Foreground="{ThemeResource IrisSecondaryBrush}" VerticalAlignment="Center" Margin="0,6,0,0"/>
+            </StackPanel>
+
+            <Border Grid.Row="2" Height="1" Background="{ThemeResource IrisEdgeBrush}"/>
+
+            <Button Grid.Row="3" Click="NewChat" Margin="16,16,16,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                    MinHeight="52" CornerRadius="12" Padding="18,0" BorderThickness="1"
+                    Background="{x:Bind AccentTint, Mode=OneWay}" BorderBrush="{x:Bind AccentEdge, Mode=OneWay}"
+                    AutomationProperties.Name="New conversation">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <FontIcon Glyph="&#xE8BD;" FontSize="17" FontFamily="{StaticResource IrisIconFont}"/>
+                    <TextBlock Text="New conversation" FontSize="15" FontWeight="SemiBold"/>
+                </StackPanel>
+            </Button>
+
+            <ListView x:Name="Navigation" Grid.Row="4" Margin="16,4,16,0" SelectionMode="Single"
+                      SelectionChanged="Navigate" ItemContainerStyle="{StaticResource IrisNavItem}">
+                <ListViewItem x:Name="ChatItem" Tag="chat" AutomationProperties.Name="Chat">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <FontIcon Glyph="&#xE8F2;" FontSize="18" FontFamily="{StaticResource IrisIconFont}" Foreground="{x:Bind Accent, Mode=OneWay}"/>
+                        <TextBlock Text="Chat" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </ListViewItem>
+                <ListViewItem Tag="agents" AutomationProperties.Name="Agents">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <FontIcon Glyph="&#xE716;" FontSize="18" FontFamily="{StaticResource IrisIconFont}"/>
+                        <TextBlock Text="Agents"/>
+                    </StackPanel>
+                </ListViewItem>
+                <ListViewItem Tag="memory" AutomationProperties.Name="Memory">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <FontIcon Glyph="&#xE8F1;" FontSize="18" FontFamily="{StaticResource IrisIconFont}"/>
+                        <TextBlock Text="Memory"/>
+                    </StackPanel>
+                </ListViewItem>
+                <ListViewItem Tag="computer" AutomationProperties.Name="Computer">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <FontIcon Glyph="&#xE7F4;" FontSize="18" FontFamily="{StaticResource IrisIconFont}"/>
+                        <TextBlock Text="Computer"/>
+                    </StackPanel>
+                </ListViewItem>
+                <ListViewItem x:Name="ImageItem" Tag="images" AutomationProperties.Name="Images">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <FontIcon Glyph="&#xEB9F;" FontSize="18" FontFamily="{StaticResource IrisIconFont}"/>
+                        <TextBlock Text="Images"/>
+                    </StackPanel>
+                </ListViewItem>
+                <ListViewItem Tag="mcp" AutomationProperties.Name="Connections">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <FontIcon Glyph="&#xE71B;" FontSize="18" FontFamily="{StaticResource IrisIconFont}"/>
+                        <TextBlock Text="Connections"/>
+                    </StackPanel>
+                </ListViewItem>
+            </ListView>
+
+            <Grid Grid.Row="5" Margin="16,22,16,0">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <TextBlock Text="Recent chats" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource IrisSecondaryBrush}" Margin="18,0,0,8"/>
+                <ListView x:Name="History" Grid.Row="1" SelectionMode="Single" DisplayMemberPath="Title"
+                          SelectionChanged="ChooseChat" ItemContainerStyle="{StaticResource IrisRecentItem}"
+                          AutomationProperties.Name="Recent chats"/>
+            </Grid>
+
+            <StackPanel Grid.Row="6" Margin="16,8,16,14" Spacing="6">
+                <Button Click="OpenSettings" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Background="Transparent"
+                        BorderThickness="0" MinHeight="48" CornerRadius="12" Padding="14,0" AutomationProperties.Name="Settings">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <FontIcon Glyph="&#xE713;" FontSize="19" FontFamily="{StaticResource IrisIconFont}"/>
+                        <TextBlock Text="Settings" FontSize="15"/>
+                    </StackPanel>
+                </Button>
+                <Grid Margin="12,4,12,0">
+                    <TextBlock Text="Summon Iris" FontSize="12" Foreground="{ThemeResource IrisSecondaryBrush}"/>
+                    <TextBlock Text="Ctrl + Alt + Space" FontSize="12" Foreground="{ThemeResource IrisSecondaryBrush}" HorizontalAlignment="Right"/>
+                </Grid>
+            </StackPanel>
+        </Grid>
+
+        <!-- Workspace -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="56"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Grid BorderBrush="{ThemeResource IrisEdgeBrush}" BorderThickness="0,0,0,1">
+                <!-- Drag region; the system caption buttons sit over the right 140 pixels. -->
+                <Grid x:Name="TitleDrag" Background="Transparent"/>
+                <StackPanel Orientation="Horizontal" Spacing="10" Margin="22,0,0,0" VerticalAlignment="Center">
+                    <Button x:Name="ShowSidebarButton" Style="{StaticResource IrisIconButton}" Content="&#xE700;" Visibility="Collapsed"
+                            Click="ToggleSidebar" ToolTipService.ToolTip="Show sidebar" AutomationProperties.Name="Show sidebar"/>
+                    <TextBlock x:Name="PageTitle" Text="Chat" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"
+                               Foreground="{ThemeResource IrisSecondaryBrush}"/>
+                </StackPanel>
+                <StackPanel x:Name="ChatActions" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" Margin="0,0,150,0" VerticalAlignment="Center">
+                    <Button Style="{StaticResource IrisIconButton}" Content="&#xE70F;" Click="NewChat"
+                            ToolTipService.ToolTip="New conversation" AutomationProperties.Name="New conversation"/>
+                    <Button Style="{StaticResource IrisIconButton}" Content="&#xE72D;" Click="ExportChat"
+                            ToolTipService.ToolTip="Export conversation" AutomationProperties.Name="Export conversation"/>
+                    <Button Style="{StaticResource IrisIconButton}" Content="&#xE74D;" Click="DeleteChat"
+                            ToolTipService.ToolTip="Delete conversation" AutomationProperties.Name="Delete conversation"/>
+                </StackPanel>
+            </Grid>
+
+            <InfoBar x:Name="Notice" Grid.Row="1" IsOpen="False" IsClosable="True" Severity="Warning" Margin="32,14,32,0" CornerRadius="12"/>
+
+            <Grid Grid.Row="2">
+                <!-- Chat -->
+                <Grid x:Name="ChatPage" Padding="40,26,40,26">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Border x:Name="Face" Background="{ThemeResource IrisNotchBrush}" CornerRadius="42" Width="130" Height="104"
+                            HorizontalAlignment="Center" AutomationProperties.Name="Iris">
+                        <StackPanel x:Name="FaceEyes" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <StackPanel.RenderTransform><TranslateTransform x:Name="Gaze"/></StackPanel.RenderTransform>
+                            <Border x:Name="LeftEye" Height="34" Width="21" CornerRadius="10.5" Background="{x:Bind Accent, Mode=OneWay}"
+                                    RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform><ScaleTransform x:Name="LeftLid"/></Border.RenderTransform>
+                            </Border>
+                            <Border x:Name="RightEye" Height="34" Width="21" CornerRadius="10.5" Background="{x:Bind Accent, Mode=OneWay}"
+                                    RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform><ScaleTransform x:Name="RightLid"/></Border.RenderTransform>
+                            </Border>
                         </StackPanel>
                     </Border>
-                    <TextBlock Text="Iris" FontSize="22" FontWeight="SemiBold"/>
-                </StackPanel>
-            </NavigationView.PaneHeader>
-            <NavigationView.MenuItems>
-                <NavigationViewItem x:Name="ChatItem" Content="Chat" Icon="Message" Tag="chat"/>
-                <NavigationViewItem Content="Agents" Icon="People" Tag="agents"/>
-                <NavigationViewItem Content="Memory" Icon="Library" Tag="memory"/>
-                <NavigationViewItem Content="Computer" Icon="View" Tag="computer"/>
-                <NavigationViewItem x:Name="ImageItem" Content="Images" Icon="Pictures" Tag="images"/>
-                <NavigationViewItem Content="Connections" Icon="Link" Tag="mcp"/>
-                <NavigationViewItem Content="Settings" Icon="Setting" Tag="settings"/>
-            </NavigationView.MenuItems>
-            <NavigationView.PaneFooter>
-                <TextBlock Margin="14,6,8,12" Text="AriZe" Opacity=".58"/>
-            </NavigationView.PaneFooter>
-            <Grid Margin="28,20,28,20">
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <InfoBar x:Name="Notice" IsOpen="False" IsClosable="True" Severity="Warning" Margin="0,0,0,10"/>
-                <Grid Grid.Row="1">
-                    <Grid x:Name="ChatPage">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <ComboBox x:Name="History" Header="Conversations" MaxWidth="340"
-                                      HorizontalAlignment="Left" MinWidth="180" DisplayMemberPath="Title" SelectionChanged="ChooseChat"/>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
-                                <Button Content="New" Click="NewChat"/>
-                                <Button Content="Delete" Click="DeleteChat" ToolTipService.ToolTip="Delete selected conversation"/>
-                            </StackPanel>
-                        </Grid>
-                        <Grid Grid.Row="1" Margin="0,18,0,14">
-                            <StackPanel x:Name="Greeting" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="15">
-                                <Border CornerRadius="27" Width="105" Height="85" Background="#080808">
-                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal" Spacing="10">
-                                        <Border x:Name="LeftEye" Height="24" Width="13" CornerRadius="6" Background="{x:Bind Accent, Mode=OneWay}"/>
-                                        <Border x:Name="RightEye" Height="24" Width="13" CornerRadius="6" Background="{x:Bind Accent, Mode=OneWay}"/>
+
+                    <Grid Grid.Row="1" Margin="0,22,0,18">
+                        <StackPanel x:Name="Greeting" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="560">
+                            <TextBlock Text="What are we untangling?" FontSize="30" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Text="Ask anything, attach a text file, or read a window with Screen text." Style="{StaticResource IrisSubtitle}" TextAlignment="Center"/>
+                        </StackPanel>
+                        <ScrollViewer x:Name="TranscriptScroll" Visibility="Collapsed" HorizontalScrollMode="Disabled">
+                            <StackPanel x:Name="Transcript" Spacing="22" Padding="0,4,10,8" MaxWidth="1100"/>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <Border Grid.Row="2" MaxWidth="1100" Background="{ThemeResource IrisRaisedBrush}" BorderBrush="{ThemeResource IrisStrongEdgeBrush}"
+                            BorderThickness="1" CornerRadius="22" Padding="14,12,14,12">
+                        <StackPanel Spacing="8">
+                            <TextBox x:Name="Composer" MinHeight="48" MaxHeight="160" AcceptsReturn="True" TextWrapping="Wrap" FontSize="16"
+                                     BorderThickness="0" Background="Transparent" Padding="12,10,12,6"
+                                     PlaceholderText="Message Iris, or @image / @document…" AutomationProperties.Name="Message Iris"
+                                     PreviewKeyDown="ComposerKeyDown">
+                                <TextBox.Resources>
+                                    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent"/>
+                                    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent"/>
+                                    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent"/>
+                                    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent"/>
+                                    <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
+                                </TextBox.Resources>
+                            </TextBox>
+                            <StackPanel x:Name="AttachmentRow" Orientation="Horizontal" Spacing="8" Visibility="Collapsed" Margin="10,0,0,0">
+                                <Border Background="{ThemeResource IrisControlBrush}" CornerRadius="14" Padding="12,6">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon Glyph="&#xE8A5;" FontSize="13" FontFamily="{StaticResource IrisIconFont}"/>
+                                        <TextBlock x:Name="AttachmentLabel" FontSize="13" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Border>
-                                <TextBlock Text="What are we untangling?" FontSize="26" TextAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                <TextBlock Text="Ask Iris, or bring a text file into the conversation." Opacity=".68" TextAlignment="Center" TextWrapping="Wrap"/>
+                                <Button Style="{StaticResource IrisIconButton}" Content="&#xE711;" FontSize="12" Width="30" Height="30"
+                                        Click="RemoveAttachment" AutomationProperties.Name="Remove attachment" ToolTipService.ToolTip="Remove attachment"/>
                             </StackPanel>
-                            <ScrollViewer x:Name="TranscriptScroll" Visibility="Collapsed" HorizontalScrollMode="Disabled">
-                                <StackPanel x:Name="Transcript" Spacing="12" Padding="0,5,8,4" />
-                            </ScrollViewer>
-                        </Grid>
-                        <Border Grid.Row="2" BorderBrush="#42403D" BorderThickness="1" Background="#23211F" CornerRadius="14" Padding="13">
-                            <StackPanel Spacing="10">
-                                <TextBox x:Name="Composer" MinHeight="58" MaxHeight="144" AcceptsReturn="True" TextWrapping="Wrap"
-                                         PlaceholderText="Message Iris…" AutomationProperties.Name="Message Iris"/>
-                                <StackPanel x:Name="AttachmentRow" Orientation="Horizontal" Spacing="9" Visibility="Collapsed">
-                                    <TextBlock x:Name="AttachmentLabel" TextWrapping="Wrap" Opacity=".75" VerticalAlignment="Center"/>
-                                    <Button Content="Remove" Click="RemoveAttachment" AutomationProperties.Name="Remove attachment"/>
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button Content="Attach text" Click="Attach"/>
-                                    <DropDownButton Content="Screen text">
-                                        <DropDownButton.Flyout>
-                                            <MenuFlyout>
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <Button Style="{StaticResource IrisIconButton}" Content="&#xE723;" Click="Attach"
+                                            ToolTipService.ToolTip="Attach a text file" AutomationProperties.Name="Attach a text file"/>
+                                    <Button Style="{StaticResource IrisIconButton}" Content="&#xE7F4;"
+                                            ToolTipService.ToolTip="Screen text" AutomationProperties.Name="Screen text">
+                                        <Button.Flyout>
+                                            <MenuFlyout Placement="TopEdgeAlignedLeft">
                                                 <MenuFlyoutItem Text="Capture a window or display" Click="CaptureWindow"/>
                                                 <MenuFlyoutItem Text="Read a saved screenshot" Click="AttachScreenshot"/>
                                             </MenuFlyout>
-                                        </DropDownButton.Flyout>
-                                    </DropDownButton>
-                                    <Button x:Name="VoiceButton" Content="Dictate" Click="Dictate" />
-                                    <Button x:Name="SendButton" Content="Send" Click="Send" Style="{ThemeResource AccentButtonStyle}"/>
-                                    <Button x:Name="StopButton" Content="Stop" Click="StopChat" IsEnabled="False"/>
-                                    <Button Content="Export" Click="ExportChat" />
+                                        </Button.Flyout>
+                                    </Button>
+                                    <Button x:Name="VoiceButton" Style="{StaticResource IrisIconButton}" Content="&#xE720;" Click="Dictate"
+                                            ToolTipService.ToolTip="Dictate" AutomationProperties.Name="Dictate"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                                    <TextBlock x:Name="ProviderLabel" FontSize="13" Foreground="{ThemeResource IrisSecondaryBrush}" VerticalAlignment="Center"/>
+                                    <Button x:Name="StopButton" Click="StopChat" IsEnabled="False" Visibility="Collapsed" Width="38" Height="38" Padding="0"
+                                            CornerRadius="19" FontFamily="{StaticResource IrisIconFont}" Content="&#xE71A;" FontSize="13"
+                                            ToolTipService.ToolTip="Stop response" AutomationProperties.Name="Stop response"/>
+                                    <Button x:Name="SendButton" Click="Send" Width="38" Height="38" Padding="0" CornerRadius="19"
+                                            FontFamily="{StaticResource IrisIconFont}" Content="&#xE74A;" FontSize="15"
+                                            Background="{ThemeResource IrisControlBrush}" BorderThickness="0"
+                                            ToolTipService.ToolTip="Send (Enter)" AutomationProperties.Name="Send"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Agents -->
+                <ScrollViewer x:Name="AgentsPage" Visibility="Collapsed" Padding="40,30,40,30">
+                    <StackPanel Spacing="20" MaxWidth="1000" HorizontalAlignment="Stretch">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Agents" Style="{StaticResource IrisPageTitle}"/>
+                            <TextBlock Text="Delegate a larger text task and keep chatting while Iris works." Style="{StaticResource IrisSubtitle}"/>
+                        </StackPanel>
+                        <Border Style="{StaticResource IrisCard}">
+                            <StackPanel Spacing="14">
+                                <TextBlock Text="New agent task" Style="{StaticResource IrisSectionTitle}"/>
+                                <TextBox x:Name="AgentObjective" PlaceholderText="Compare options, outline a plan, or draft a brief…" MinHeight="44"
+                                         AcceptsReturn="True" TextWrapping="Wrap" AutomationProperties.Name="Agent objective"/>
+                                <Button Content="Start agent" Click="StartAgent" Style="{StaticResource IrisPrimaryButton}"/>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel x:Name="AgentList" Spacing="12"/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Memory -->
+                <ScrollViewer x:Name="MemoryPage" Visibility="Collapsed" Padding="40,30,40,30">
+                    <StackPanel Spacing="20" MaxWidth="1000">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Your memory" Style="{StaticResource IrisPageTitle}"/>
+                            <TextBlock Text="Details Iris should remember. Matching entries are sent to the selected model with a related request." Style="{StaticResource IrisSubtitle}"/>
+                        </StackPanel>
+                        <Border Style="{StaticResource IrisCard}">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBox x:Name="MemoryEntry" PlaceholderText="A preference, project detail, or goal" MinHeight="44" MaxLength="500"
+                                         AutomationProperties.Name="Memory entry"/>
+                                <Button Grid.Column="1" Click="SaveMemory" Style="{StaticResource IrisPrimaryButton}" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon Glyph="&#xE710;" FontSize="14" FontFamily="{StaticResource IrisIconFont}"/>
+                                        <TextBlock Text="Remember"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <StackPanel x:Name="MemoryList" Spacing="12"/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Computer -->
+                <ScrollViewer x:Name="ComputerPage" Visibility="Collapsed" Padding="40,30,40,30">
+                    <StackPanel Spacing="20" MaxWidth="1000">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Computer" Style="{StaticResource IrisPageTitle}"/>
+                            <TextBlock Text="Choose an app to open. Iris checks whether its window reached the foreground and reports only what it observed." Style="{StaticResource IrisSubtitle}"/>
+                        </StackPanel>
+                        <Border Style="{StaticResource IrisCard}">
+                            <StackPanel Spacing="16">
+                                <ComboBox x:Name="AppTargets" Header="Application" MinWidth="280" MinHeight="44"/>
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button x:Name="OpenAppButton" Content="Open app" Click="OpenApp" Style="{StaticResource IrisPrimaryButton}"/>
+                                    <Button x:Name="StopDesktopButton" Content="Stop checking" Click="StopDesktop" IsEnabled="False" Style="{StaticResource IrisPillButton}"/>
+                                </StackPanel>
+                                <TextBlock x:Name="DesktopResult" TextWrapping="Wrap" FontSize="15" AutomationProperties.LiveSetting="Polite"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Images -->
+                <ScrollViewer x:Name="ImagePage" Visibility="Collapsed" Padding="40,30,40,30">
+                    <StackPanel Spacing="20" MaxWidth="1000" HorizontalAlignment="Stretch">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Images" Style="{StaticResource IrisPageTitle}"/>
+                            <TextBlock Text="Generate an image with Cloudflare Workers AI. Requests use your account’s quota or billing." Style="{StaticResource IrisSubtitle}"/>
+                        </StackPanel>
+                        <Border Style="{StaticResource IrisCard}">
+                            <StackPanel Spacing="14">
+                                <TextBox x:Name="ImagePrompt" PlaceholderText="Describe your image…" AcceptsReturn="True" TextWrapping="Wrap"
+                                         MaxLength="2048" MinHeight="88" AutomationProperties.Name="Image prompt"/>
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button x:Name="GenerateButton" Content="Generate" Click="GenerateImage" Style="{StaticResource IrisPrimaryButton}"/>
+                                    <Button x:Name="StopImageButton" Content="Stop" Click="StopImage" IsEnabled="False" Style="{StaticResource IrisPillButton}"/>
+                                    <Button x:Name="SaveImageButton" Content="Save JPEG" Click="SaveImage" IsEnabled="False" Style="{StaticResource IrisPillButton}"/>
+                                    <ProgressRing x:Name="ImageProgress" IsActive="False" Visibility="Collapsed" Width="24" Height="24"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                    </Grid>
-                    <ScrollViewer x:Name="AgentsPage" Visibility="Collapsed">
-                        <StackPanel Spacing="14" MaxWidth="760" HorizontalAlignment="Stretch">
-                            <TextBlock Text="Agents" FontSize="29" FontWeight="SemiBold"/>
-                            <TextBlock Text="Delegate a text-based task and keep chatting while Iris works." TextWrapping="Wrap" Opacity=".72"/>
-                            <TextBox x:Name="AgentObjective" PlaceholderText="Compare options, outline a plan, or draft a brief…" AutomationProperties.Name="Agent objective"/>
-                            <Button Content="Start agent" Click="StartAgent" Style="{ThemeResource AccentButtonStyle}"/>
-                            <StackPanel x:Name="AgentList" Spacing="10"/>
+                        <Border CornerRadius="18" HorizontalAlignment="Left">
+                            <Image x:Name="GeneratedImage" MaxHeight="420" Stretch="Uniform" AutomationProperties.Name="Generated image"/>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Connections (MCP) -->
+                <ScrollViewer x:Name="McpPage" Visibility="Collapsed" Padding="40,30,40,30">
+                    <StackPanel Spacing="20" MaxWidth="1000">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Connections" Style="{StaticResource IrisPageTitle}"/>
+                            <TextBlock Text="Connect a trusted Streamable HTTP MCP server. Iris shows the destination, tool and arguments before sending a call." Style="{StaticResource IrisSubtitle}"/>
                         </StackPanel>
-                    </ScrollViewer>
-                    <ScrollViewer x:Name="MemoryPage" Visibility="Collapsed">
-                        <StackPanel Spacing="14" MaxWidth="760">
-                            <TextBlock Text="Memory" FontSize="29" FontWeight="SemiBold"/>
-                            <TextBlock Text="Save details Iris should remember. Matching entries are sent to the selected model with a related request." TextWrapping="Wrap" Opacity=".72"/>
-                            <TextBox x:Name="MemoryEntry" PlaceholderText="A preference, project detail, or goal" AutomationProperties.Name="Memory entry"/>
-                            <Button Content="Save memory" Click="SaveMemory"/>
-                            <StackPanel x:Name="MemoryList" Spacing="10"/>
-                        </StackPanel>
-                    </ScrollViewer>
-                    <ScrollViewer x:Name="ComputerPage" Visibility="Collapsed">
-                        <StackPanel Spacing="14" MaxWidth="720">
-                            <TextBlock Text="Computer" FontSize="29" FontWeight="SemiBold"/>
-                            <TextBlock Text="Choose an app to open. Iris checks whether it reached the foreground and reports what it observed." TextWrapping="Wrap" Opacity=".72"/>
-                            <ComboBox x:Name="AppTargets" Header="Application"/>
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <Button x:Name="OpenAppButton" Content="Open app" Click="OpenApp"/>
-                                <Button x:Name="StopDesktopButton" Content="Stop checking" Click="StopDesktop" IsEnabled="False"/>
+                        <Border Style="{StaticResource IrisCard}">
+                            <StackPanel Spacing="14">
+                                <TextBlock Text="Server" Style="{StaticResource IrisSectionTitle}"/>
+                                <TextBox x:Name="McpAddress" Header="Server endpoint" PlaceholderText="https://example.com/mcp" MinHeight="44"/>
+                                <PasswordBox x:Name="McpToken" Header="Bearer token (optional, session only)" MinHeight="44"/>
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button x:Name="ConnectMcpButton" Content="Connect" Click="ConnectMcp" Style="{StaticResource IrisPrimaryButton}"/>
+                                    <Button x:Name="DisconnectMcpButton" Content="Disconnect" IsEnabled="False" Click="DisconnectMcp" Style="{StaticResource IrisPillButton}"/>
+                                </StackPanel>
                             </StackPanel>
-                            <TextBlock x:Name="DesktopResult" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                        </StackPanel>
-                    </ScrollViewer>
-                    <ScrollViewer x:Name="ImagePage" Visibility="Collapsed">
-                        <StackPanel Spacing="14" MaxWidth="720" HorizontalAlignment="Stretch">
-                            <TextBlock Text="Images" FontSize="29" FontWeight="SemiBold"/>
-                            <TextBlock Text="Generate an image with Cloudflare Workers AI. Requests use your account’s quota or billing." TextWrapping="Wrap" Opacity=".72"/>
-                            <TextBox x:Name="ImagePrompt" PlaceholderText="Describe your image…" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="2048"/>
-                            <StackPanel Orientation="Horizontal" Spacing="9">
-                                <Button x:Name="GenerateButton" Content="Generate" Click="GenerateImage" Style="{ThemeResource AccentButtonStyle}"/>
-                                <Button x:Name="StopImageButton" Content="Stop" Click="StopImage" IsEnabled="False"/>
-                                <Button x:Name="SaveImageButton" Content="Save JPEG" Click="SaveImage" IsEnabled="False"/>
-                                <ProgressRing x:Name="ImageProgress" IsActive="False" Visibility="Collapsed" Width="24" Height="24"/>
+                        </Border>
+                        <Border Style="{StaticResource IrisCard}">
+                            <StackPanel Spacing="14">
+                                <TextBlock Text="Tools" Style="{StaticResource IrisSectionTitle}"/>
+                                <ComboBox x:Name="McpTools" Header="Tool" SelectionChanged="SelectMcpTool" MinWidth="280" MinHeight="44"/>
+                                <TextBlock x:Name="McpDescription" TextWrapping="Wrap" IsTextSelectionEnabled="True" Style="{StaticResource IrisSubtitle}" FontSize="14"/>
+                                <TextBox x:Name="McpArguments" Header="JSON arguments" Text="{}" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="16000"
+                                         FontFamily="Cascadia Mono,Consolas" MinHeight="88"/>
+                                <Button x:Name="CallMcpButton" Content="Review and call tool" Click="CallMcp" IsEnabled="False" Style="{StaticResource IrisPrimaryButton}"/>
+                                <TextBlock x:Name="McpResult" TextWrapping="Wrap" IsTextSelectionEnabled="True" FontFamily="Cascadia Mono,Consolas" FontSize="13"/>
                             </StackPanel>
-                            <Image x:Name="GeneratedImage" MaxHeight="380" Stretch="Uniform" HorizontalAlignment="Left" AutomationProperties.Name="Generated image"/>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Settings -->
+                <ScrollViewer x:Name="SettingsPage" Visibility="Collapsed" Padding="40,30,40,30">
+                    <StackPanel Spacing="20" MaxWidth="1000">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Settings" Style="{StaticResource IrisPageTitle}"/>
+                            <TextBlock Text="AI, appearance and privacy for Iris on this PC." Style="{StaticResource IrisSubtitle}"/>
                         </StackPanel>
-                    </ScrollViewer>
-                    <ScrollViewer x:Name="McpPage" Visibility="Collapsed">
-                        <StackPanel Spacing="12" MaxWidth="720">
-                            <TextBlock Text="MCP connections" FontSize="29" FontWeight="SemiBold"/>
-                            <TextBlock Text="Connect to a trusted Streamable HTTP server. Iris shows the destination, tool and arguments before sending a call." TextWrapping="Wrap" Opacity=".72"/>
-                            <TextBox x:Name="McpAddress" Header="Server endpoint" PlaceholderText="https://example.com/mcp"/>
-                            <PasswordBox x:Name="McpToken" Header="Bearer token (optional, session only)"/>
-                            <StackPanel Orientation="Horizontal" Spacing="9">
-                                <Button x:Name="ConnectMcpButton" Content="Connect" Click="ConnectMcp"/>
-                                <Button x:Name="DisconnectMcpButton" Content="Disconnect" IsEnabled="False" Click="DisconnectMcp"/>
+
+                        <Border Style="{StaticResource IrisCard}">
+                            <StackPanel Spacing="14">
+                                <TextBlock Text="AI" Style="{StaticResource IrisSectionTitle}"/>
+                                <ComboBox x:Name="Provider" Header="Chat provider" SelectionChanged="ProviderChanged" MinWidth="320" MinHeight="44">
+                                    <ComboBoxItem Content="Local / OpenAI-compatible"/>
+                                    <ComboBoxItem Content="OpenAI API"/>
+                                    <ComboBoxItem Content="Gemini API"/>
+                                </ComboBox>
+                                <TextBox x:Name="EndpointField" Header="Local endpoint" PlaceholderText="http://127.0.0.1:1234/v1" MinHeight="44"/>
+                                <TextBox x:Name="ModelField" Header="Model ID" MinHeight="44"/>
+                                <PasswordBox x:Name="ApiKey" Header="API key" PlaceholderText="Leave empty to retain the saved key" MinHeight="44"/>
+                                <Button Content="Remove saved key for selected provider" Click="ClearKey" Style="{StaticResource IrisPillButton}"/>
                             </StackPanel>
-                            <ComboBox x:Name="McpTools" Header="Tool" SelectionChanged="SelectMcpTool"/>
-                            <TextBlock x:Name="McpDescription" TextWrapping="Wrap" IsTextSelectionEnabled="True" Opacity=".72"/>
-                            <TextBox x:Name="McpArguments" Header="JSON arguments" Text="{}" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="16000"/>
-                            <Button x:Name="CallMcpButton" Content="Review and call tool" Click="CallMcp" IsEnabled="False"/>
-                            <TextBlock x:Name="McpResult" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                        </Border>
+
+                        <Border Style="{StaticResource IrisCard}">
+                            <StackPanel Spacing="14">
+                                <TextBlock Text="Image generation" Style="{StaticResource IrisSectionTitle}"/>
+                                <TextBox x:Name="CloudflareAccount" Header="Cloudflare Account ID" MinHeight="44"/>
+                                <PasswordBox x:Name="CloudflareToken" Header="Workers AI token" MinHeight="44"/>
+                                <Button Content="Remove saved Workers AI token" Click="ClearImageKey" Style="{StaticResource IrisPillButton}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource IrisCard}">
+                            <StackPanel Spacing="14">
+                                <TextBlock Text="Appearance" Style="{StaticResource IrisSectionTitle}"/>
+                                <ComboBox x:Name="Theme" Header="Accent color" MinWidth="240" MinHeight="44">
+                                    <ComboBoxItem Content="Apricot"/><ComboBoxItem Content="Lavender"/>
+                                    <ComboBoxItem Content="Sage"/><ComboBoxItem Content="Ocean"/>
+                                </ComboBox>
+                                <ToggleSwitch x:Name="CapsuleToggle" Header="Top-center capsule"/>
+                                <ToggleSwitch x:Name="MotionToggle" Header="Reduce Iris motion"/>
+                                <TextBlock x:Name="ShortcutStatus" Style="{StaticResource IrisCaption}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource IrisCard}">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Privacy" Style="{StaticResource IrisSectionTitle}"/>
+                                <TextBlock Style="{StaticResource IrisSubtitle}" FontSize="14"
+                                           Text="Chats and memories are stored in your Windows user profile. Sending a turn shares recent messages, matching memories and explicitly attached text with the selected provider. Windows protects saved API keys for your user account."/>
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <Button Content="Save settings" Click="SaveSettings" Style="{StaticResource IrisPrimaryButton}"/>
+                            <TextBlock Text="Iris for Windows · AriZe" Style="{StaticResource IrisCaption}" VerticalAlignment="Center"/>
                         </StackPanel>
-                    </ScrollViewer>
-                    <ScrollViewer x:Name="SettingsPage" Visibility="Collapsed">
-                        <StackPanel Spacing="18" MaxWidth="720">
-                            <TextBlock Text="Settings" FontSize="29" FontWeight="SemiBold"/>
-                            <TextBlock Text="Intelligence" FontSize="19" FontWeight="SemiBold"/>
-                            <ComboBox x:Name="Provider" Header="Chat provider" SelectionChanged="ProviderChanged">
-                                <ComboBoxItem Content="Local / OpenAI-compatible"/>
-                                <ComboBoxItem Content="OpenAI API"/>
-                                <ComboBoxItem Content="Gemini API"/>
-                            </ComboBox>
-                            <TextBox x:Name="EndpointField" Header="Local endpoint" PlaceholderText="http://127.0.0.1:1234/v1"/>
-                            <TextBox x:Name="ModelField" Header="Model ID"/>
-                            <PasswordBox x:Name="ApiKey" Header="API key" PlaceholderText="Leave empty to retain the saved key"/>
-                            <Button Content="Remove saved key for selected provider" Click="ClearKey"/>
-                            <TextBlock Text="Image generation" FontSize="19" FontWeight="SemiBold"/>
-                            <TextBox x:Name="CloudflareAccount" Header="Cloudflare Account ID"/>
-                            <PasswordBox x:Name="CloudflareToken" Header="Workers AI token"/>
-                            <Button Content="Remove saved Workers AI token" Click="ClearImageKey"/>
-                            <TextBlock Text="Appearance and presence" FontSize="19" FontWeight="SemiBold"/>
-                            <ComboBox x:Name="Theme" Header="Accent color">
-                                <ComboBoxItem Content="Apricot"/><ComboBoxItem Content="Lavender"/>
-                                <ComboBoxItem Content="Sage"/><ComboBoxItem Content="Ocean"/>
-                            </ComboBox>
-                            <ToggleSwitch x:Name="CapsuleToggle" Header="Desktop capsule"/>
-                            <ToggleSwitch x:Name="MotionToggle" Header="Reduce Iris motion"/>
-                            <TextBlock x:Name="ShortcutStatus" TextWrapping="Wrap" Opacity=".72"/>
-                            <TextBlock Text="Privacy" FontSize="19" FontWeight="SemiBold"/>
-                            <TextBlock Text="Chats and memories are stored in your Windows user profile. Sending a turn shares recent messages, matching memories and explicitly attached text with the selected provider. Windows protects saved API keys for your user account." TextWrapping="Wrap" Opacity=".72"/>
-                            <Button Content="Save settings" Click="SaveSettings" Style="{ThemeResource AccentButtonStyle}"/>
-                            <TextBlock Text="Iris for Windows · AriZe" Opacity=".58"/>
-                        </StackPanel>
-                    </ScrollViewer>
-                </Grid>
+                    </StackPanel>
+                </ScrollViewer>
             </Grid>
-        </NavigationView>
+        </Grid>
     </Grid>
 </Window>

@@ -38,6 +38,11 @@ public sealed partial class MainWindow : Window
     private static readonly string[] Accents = ["Apricot", "Lavender", "Sage", "Ocean"];
 
     public SolidColorBrush Accent { get; } = new(global::Windows.UI.Color.FromArgb(255, 234, 188, 143));
+    // Low-alpha accent fills used for the user's bubble and New conversation, as on the Mac.
+    public SolidColorBrush AccentTint { get; } = new(global::Windows.UI.Color.FromArgb(38, 234, 188, 143));
+    public SolidColorBrush AccentEdge { get; } = new(global::Windows.UI.Color.FromArgb(70, 234, 188, 143));
+    private readonly DispatcherTimer faceBlink = new() { Interval = TimeSpan.FromSeconds(15) };
+    private bool reduceMotion;
 
     public MainWindow()
     {
@@ -54,6 +59,19 @@ public sealed partial class MainWindow : Window
             work.X + (work.Width - width) / 2, work.Y + (work.Height - height) / 2, width, height));
         var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "Iris.ico");
         if (File.Exists(icon)) AppWindow.SetIcon(icon);
+        // One charcoal title row like the Mac's integrated header; system caption buttons stay native.
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(TitleDrag);
+        if (Microsoft.UI.Windowing.AppWindowTitleBar.IsCustomizationSupported())
+        {
+            var bar = AppWindow.TitleBar;
+            bar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
+            bar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
+            bar.ButtonForegroundColor = global::Windows.UI.Color.FromArgb(255, 245, 245, 247);
+            bar.ButtonHoverBackgroundColor = global::Windows.UI.Color.FromArgb(255, 44, 44, 44);
+            bar.ButtonInactiveForegroundColor = global::Windows.UI.Color.FromArgb(255, 126, 126, 134);
+        }
+        faceBlink.Tick += (_, _) => BlinkFace();
         presence = new(this, Accent);
         AppTargets.ItemsSource = DesktopTools.Names;
         AppTargets.SelectedIndex = 0;
@@ -61,6 +79,7 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             closed = true;
+            faceBlink.Stop();
             chatRequest?.Cancel();
             desktopRequest?.Cancel();
             imageRequest?.Cancel();
@@ -91,9 +110,33 @@ public sealed partial class MainWindow : Window
         RenderAgents();
     }
 
-    private void Navigate(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    private void Navigate(object sender, SelectionChangedEventArgs args)
     {
-        var tag = (args.SelectedItem as NavigationViewItem)?.Tag as string;
+        if ((Navigation.SelectedItem as ListViewItem)?.Tag is string tag) ShowPage(tag);
+    }
+
+    private void OpenSettings(object sender, RoutedEventArgs args)
+    {
+        Navigation.SelectedItem = null;
+        ShowPage("settings");
+    }
+
+    private void ToggleSidebar(object sender, RoutedEventArgs args)
+    {
+        var hide = Sidebar.Visibility == Visibility.Visible;
+        Sidebar.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
+        SidebarColumn.Width = hide ? new GridLength(0) : new GridLength(290);
+        ShowSidebarButton.Visibility = hide ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ShowPage(string tag)
+    {
+        PageTitle.Text = tag switch
+        {
+            "agents" => "Agents", "memory" => "Memory", "computer" => "Computer", "images" => "Images",
+            "mcp" => "Connections", "settings" => "Settings", _ => "Chat"
+        };
+        ChatActions.Visibility = tag == "chat" ? Visibility.Visible : Visibility.Collapsed;
         ChatPage.Visibility = tag == "chat" ? Visibility.Visible : Visibility.Collapsed;
         AgentsPage.Visibility = tag == "agents" ? Visibility.Visible : Visibility.Collapsed;
         MemoryPage.Visibility = tag == "memory" ? Visibility.Visible : Visibility.Collapsed;
@@ -109,7 +152,25 @@ public sealed partial class MainWindow : Window
         if (chatRequest is not null) { UpdateHistory(selected); return; }
         selected = History.SelectedItem as Conversation;
         SetAttachment(null);
+        if (selected is not null) Navigation.SelectedItem = ChatItem;
         RenderChat();
+    }
+
+    // Enter sends, Shift+Enter inserts a line break (Mac composer behavior).
+    private void ComposerKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs args)
+    {
+        if (args.Key != global::Windows.System.VirtualKey.Enter) return;
+        var shift = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(global::Windows.System.VirtualKey.Shift);
+        if (shift.HasFlag(global::Windows.UI.Core.CoreVirtualKeyStates.Down)) return;
+        args.Handled = true;
+        if (SendButton.IsEnabled) Send(SendButton, new RoutedEventArgs());
+    }
+
+    private void SetBusy(bool busy)
+    {
+        StopButton.IsEnabled = busy;
+        StopButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        SendButton.IsEnabled = !busy;
     }
 
     private void NewChat(object sender, RoutedEventArgs args)
@@ -117,6 +178,7 @@ public sealed partial class MainWindow : Window
         if (chatRequest is not null) { Show("Chat is active", "Stop the current response first."); return; }
         Composer.Text = "";
         SetAttachment(null);
+        Navigation.SelectedItem = ChatItem;
         UpdateHistory(null);
         Composer.Focus(FocusState.Programmatic);
     }
@@ -172,8 +234,7 @@ public sealed partial class MainWindow : Window
         SetAttachment(null);
         using var source = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         chatRequest = source;
-        StopButton.IsEnabled = true;
-        SendButton.IsEnabled = false;
+        SetBusy(true);
         UpdateEyes(18);
         UpdateHistory(target);
         Greeting.Visibility = Visibility.Collapsed;
@@ -206,8 +267,7 @@ public sealed partial class MainWindow : Window
             chatRequest = null;
             if (!closed)
             {
-                StopButton.IsEnabled = false;
-                SendButton.IsEnabled = true;
+                SetBusy(false);
                 UpdateEyes(24);
                 RenderChat();
                 await SaveAsync();
@@ -328,38 +388,71 @@ public sealed partial class MainWindow : Window
 
     private TextBlock AppendMessage(Message message)
     {
-        var text = new TextBlock { Text = message.Text, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, FontSize = 15 };
-        var stack = new StackPanel { Spacing = 7 };
-        var user = message.Role == "user";
-        stack.Children.Add(new TextBlock
+        var text = new TextBlock { Text = message.Text, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, FontSize = 16, LineHeight = 24 };
+        if (message.Role == "user")
         {
-            Text = user ? "You" : "Iris", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = Accent
-        });
-        stack.Children.Add(text);
-        if (!user)
-        {
-            var speak = new Button { Content = "Read aloud" };
-            speak.Click += async (_, _) =>
+            // Mac: right-aligned warm bubble tinted with the accent.
+            Transcript.Children.Add(new Border
             {
-                try { await speech.SpeakAsync(text.Text); }
-                catch (Exception) { if (!closed) Show("Voice unavailable", "Check your installed Windows voices."); }
-            };
-            stack.Children.Add(speak);
+                Child = text, Padding = new Thickness(20, 13, 20, 13), CornerRadius = new CornerRadius(18),
+                Background = AccentTint, BorderBrush = AccentEdge, BorderThickness = new Thickness(1),
+                HorizontalAlignment = HorizontalAlignment.Right, MaxWidth = 720
+            });
+            return text;
         }
+        // Mac: small static eye mark beside a charcoal answer card with an accent action.
+        var stack = new StackPanel { Spacing = 12 };
+        stack.Children.Add(text);
+        var speak = new Button
+        {
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0), Padding = new Thickness(0),
+            Foreground = Accent, Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 7,
+                Children =
+                {
+                    new FontIcon { Glyph = "", FontSize = 14, Foreground = Accent },
+                    new TextBlock { Text = "Read aloud", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = Accent }
+                }
+            }
+        };
+        AutomationProperties.SetName(speak, "Read aloud");
+        speak.Click += async (_, _) =>
+        {
+            try { await speech.SpeakAsync(text.Text); }
+            catch (Exception) { if (!closed) Show("Voice unavailable", "Check your installed Windows voices."); }
+        };
+        stack.Children.Add(speak);
+        var row = new Grid { ColumnSpacing = 14, HorizontalAlignment = HorizontalAlignment.Stretch };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.Children.Add(new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(0, 18, 0, 0), VerticalAlignment = VerticalAlignment.Top,
+            Children = { Eye(5, 11), Eye(5, 11) }
+        });
         var card = Card(stack);
-        card.HorizontalAlignment = user ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-        card.MaxWidth = 740;
-        Transcript.Children.Add(card);
+        card.HorizontalAlignment = HorizontalAlignment.Left;
+        card.MaxWidth = 900;
+        Grid.SetColumn(card, 1);
+        row.Children.Add(card);
+        Transcript.Children.Add(row);
         return text;
     }
+
+    private Border Eye(double width, double height) => new()
+    {
+        Width = width, Height = height, CornerRadius = new CornerRadius(width / 2), Background = Accent
+    };
 
     private void ScrollToEnd() => DispatcherQueue.TryEnqueue(() =>
         TranscriptScroll.ChangeView(null, TranscriptScroll.ScrollableHeight, null, disableAnimation: true));
 
     private static Border Card(UIElement content) => new()
     {
-        Child = content, Padding = new Thickness(15), CornerRadius = new CornerRadius(12),
-        Background = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 40, 38, 36))
+        Child = content, Padding = new Thickness(22, 18, 22, 16), CornerRadius = new CornerRadius(18),
+        Background = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 30, 30, 30)),
+        BorderBrush = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 46, 46, 46)), BorderThickness = new Thickness(1)
     };
 
     private void SetAttachment((string Name, string Text)? file)
@@ -514,7 +607,13 @@ public sealed partial class MainWindow : Window
         Theme.SelectedIndex = Math.Max(0, Array.IndexOf(Accents, settings.Accent));
         CapsuleToggle.IsOn = settings.Capsule;
         MotionToggle.IsOn = settings.ReduceMotion;
-        Accent.Color = ThemeColor(settings.Accent);
+        var accent = ThemeColor(settings.Accent);
+        Accent.Color = accent;
+        AccentTint.Color = global::Windows.UI.Color.FromArgb(38, accent.R, accent.G, accent.B);
+        AccentEdge.Color = global::Windows.UI.Color.FromArgb(70, accent.R, accent.G, accent.B);
+        ProviderLabel.Text = settings.Provider switch { ProviderKind.OpenAI => "OpenAI", ProviderKind.Gemini => "Gemini", _ => "Local" };
+        reduceMotion = settings.ReduceMotion;
+        if (reduceMotion) { faceBlink.Stop(); Gaze.X = Gaze.Y = 0; } else faceBlink.Start();
         presence.Configure(settings.Capsule, settings.ReduceMotion);
     }
 
@@ -558,10 +657,44 @@ public sealed partial class MainWindow : Window
         finally { saveGate.Release(); }
     }
 
+    // Callers pass the legacy 24 (idle) / 18 (busy) scale; the desktop face is drawn at Mac size.
     private void UpdateEyes(double height)
     {
-        LeftEye.Height = RightEye.Height = height;
+        LeftEye.Height = RightEye.Height = height * 34 / 24;
         presence.SetEyeHeight(height * .45);
+    }
+
+    // Mac avatar motion: a quick blink on a 15-second cycle; none under Reduce Motion.
+    private void BlinkFace()
+    {
+        if (reduceMotion || closed) return;
+        var board = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
+        foreach (var lid in new[] { LeftLid, RightLid })
+        {
+            var close = new Microsoft.UI.Xaml.Media.Animation.DoubleAnimation
+            {
+                From = 1, To = 0.1, Duration = TimeSpan.FromMilliseconds(80), AutoReverse = true,
+                EasingFunction = new Microsoft.UI.Xaml.Media.Animation.QuadraticEase()
+            };
+            Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(close, lid);
+            Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTargetProperty(close, "ScaleY");
+            board.Children.Add(close);
+        }
+        board.Begin();
+    }
+
+    // Mac nearby-cursor gaze: eyes ease toward a pointer with soft radial falloff (~192 pt).
+    private void TrackPointer(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs args)
+    {
+        if (reduceMotion || ChatPage.Visibility != Visibility.Visible || Face.ActualWidth == 0) return;
+        var point = args.GetCurrentPoint(Face).Position;
+        var dx = point.X - Face.ActualWidth / 2;
+        var dy = point.Y - Face.ActualHeight / 2;
+        var distance = Math.Sqrt(dx * dx + dy * dy);
+        var influence = Math.Clamp(1 - (distance - 60) / 420, 0, 1);
+        var scale = distance < 1 ? 0 : influence / distance;
+        Gaze.X += (dx * scale * 9 - Gaze.X) * 0.35;
+        Gaze.Y += (dy * scale * 6 - Gaze.Y) * 0.35;
     }
 
     private void Show(string title, string text)
