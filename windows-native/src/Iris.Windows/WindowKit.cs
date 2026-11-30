@@ -55,12 +55,6 @@ internal static class WindowKit
         window.AppWindow.SetPresenter(presenter);
         window.AppWindow.IsShownInSwitchers = false;
         var handle = WindowNative.GetWindowHandle(window);
-        var none = 1; // DWMWCP_DONOTROUND
-        _ = DwmSetWindowAttribute(handle, 33, ref none, sizeof(int));
-        var noBorder = unchecked((int)0xFFFFFFFE); // DWMWA_COLOR_NONE
-        _ = DwmSetWindowAttribute(handle, 34, ref noBorder, sizeof(int));
-        var noShadow = 0; // DWMNCRP_DISABLED: no frame shadow around a transparent surface
-        _ = DwmSetWindowAttribute(handle, 2, ref noShadow, sizeof(int));
         var style = GetWindowLongPtr(handle, -20).ToInt64() | 0x80; // WS_EX_TOOLWINDOW: no taskbar button
         style = noActivate ? style | 0x08000000 : style & ~0x08000000L; // WS_EX_NOACTIVATE
         _ = SetWindowLongPtr(handle, -20, new IntPtr(style));
@@ -73,6 +67,25 @@ internal static class WindowKit
         var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
         _ = DwmExtendFrameIntoClientArea(handle, ref margins);
         _ = SetWindowPos(handle, 0, 0, 0, 0, 0, 0x0200 | 0x0001 | 0x0002 | 0x0010 | 0x0020); // FRAMECHANGED
+        Polish(window);
+    }
+
+    /// DWM frame attributes are reset by style and frame changes, so apply them last, and again after every show.
+    public static void Polish(Window window)
+    {
+        var handle = WindowNative.GetWindowHandle(window);
+        var none = 1; // DWMWCP_DONOTROUND
+        _ = DwmSetWindowAttribute(handle, 33, ref none, sizeof(int));
+        var noBorder = unchecked((int)0xFFFFFFFE); // DWMWA_COLOR_NONE: no 1-pixel frame outline
+        _ = DwmSetWindowAttribute(handle, 34, ref noBorder, sizeof(int));
+        var noShadow = 1; // DWMNCRP_DISABLED
+        _ = DwmSetWindowAttribute(handle, 2, ref noShadow, sizeof(int));
+    }
+
+    public static void Show(Window window, bool activate)
+    {
+        window.AppWindow.Show(activate);
+        Polish(window);
     }
 
     [StructLayout(LayoutKind.Sequential)] private struct Margins { public int Left, Right, Top, Bottom; }

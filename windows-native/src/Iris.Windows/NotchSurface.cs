@@ -344,7 +344,7 @@ internal sealed class NotchSurface
         started = Environment.TickCount64;
         WindowKit.SetNoActivate(window, false);
         Place(ExpandedWidth, ExpandedHeight);
-        window.AppWindow.Show(true);
+        WindowKit.Show(window, true);
         window.Activate();
         controls.Visibility = Visibility.Visible;
         compactTail.Visibility = Visibility.Collapsed;
@@ -447,7 +447,7 @@ internal sealed class NotchSurface
         if (Expanded) return;
         if (!enabled || suppressed) { window.AppWindow.Hide(); return; }
         Place(CompactWidth, CompactHeight);
-        if (!window.AppWindow.IsVisible) window.AppWindow.Show(false);
+        if (!window.AppWindow.IsVisible) WindowKit.Show(window, false);
     }
 
     public void Dispose()
