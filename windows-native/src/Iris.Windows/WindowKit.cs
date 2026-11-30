@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using Microsoft.UI.Composition;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -12,12 +11,12 @@ namespace Iris.Windows;
 /// with no rectangle, border or white edge behind them (the Mac panels are transparent NSPanels).
 internal sealed class ClearBackdrop : SystemBackdrop
 {
-    private Compositor? compositor;
+    private global::Windows.UI.Composition.Compositor? compositor;
 
     protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop connectedTarget, XamlRoot xamlRoot)
     {
         base.OnTargetConnected(connectedTarget, xamlRoot);
-        compositor ??= new Compositor();
+        compositor ??= new global::Windows.UI.Composition.Compositor();
         connectedTarget.SystemBackdrop = compositor.CreateColorBrush(global::Windows.UI.Color.FromArgb(0, 0, 0, 0));
     }
 
