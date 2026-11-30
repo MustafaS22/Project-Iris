@@ -12,7 +12,9 @@ public sealed record Settings(
     string Accent = "Apricot",
     bool Capsule = true,
     bool ReduceMotion = false,
-    string CloudflareAccount = "");
+    string CloudflareAccount = "",
+    bool Floating = false,
+    bool Roaming = true);
 public sealed record Message(string Role, string Text);
 public sealed record Conversation(Guid Id, string Title, List<Message> Messages);
 public sealed record Memory(Guid Id, string Text);

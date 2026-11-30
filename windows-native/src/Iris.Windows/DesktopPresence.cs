@@ -28,6 +28,10 @@ internal sealed class DesktopPresence : IDisposable
     private bool closing;
 
     public bool HasShortcut { get; }
+    public bool HasFloatingShortcut { get; }
+    // Ctrl+Alt+F summons the floating companion; Ctrl+Alt+T opens its typing panel (Mac: Control-Option-F / T).
+    public event Action? FloatingRequested;
+    public event Action? TypingRequested;
 
     public DesktopPresence(MainWindow main, Brush accent)
     {
@@ -82,6 +86,8 @@ internal sealed class DesktopPresence : IDisposable
         handle = WindowNative.GetWindowHandle(main);
         subclass = HandleMessage;
         HasShortcut = SetWindowSubclass(handle, subclass, 1, 0) && RegisterHotKey(handle, 1, 0x4003, 0x20);
+        HasFloatingShortcut = RegisterHotKey(handle, 2, 0x4003, 0x46);
+        _ = RegisterHotKey(handle, 3, 0x4003, 0x54);
         foreground = (_, _, hwnd, _, _, _, _) =>
         {
             if (hwnd != 0 && enabled) main.DispatcherQueue.TryEnqueue(Refresh);
@@ -162,6 +168,8 @@ internal sealed class DesktopPresence : IDisposable
             main.DispatcherQueue.TryEnqueue(BringForward);
             return 0;
         }
+        if (message == 0x0312 && wParam == 2) { main.DispatcherQueue.TryEnqueue(() => FloatingRequested?.Invoke()); return 0; }
+        if (message == 0x0312 && wParam == 3) { main.DispatcherQueue.TryEnqueue(() => TypingRequested?.Invoke()); return 0; }
         return DefSubclassProc(hwnd, message, wParam, lParam);
     }
 
@@ -178,6 +186,8 @@ internal sealed class DesktopPresence : IDisposable
         blink.Stop();
         if (eventHook != 0) UnhookWinEvent(eventHook);
         if (HasShortcut) UnregisterHotKey(handle, 1);
+        if (HasFloatingShortcut) UnregisterHotKey(handle, 2);
+        UnregisterHotKey(handle, 3);
         RemoveWindowSubclass(handle, subclass, 1);
         capsule.Close();
     }

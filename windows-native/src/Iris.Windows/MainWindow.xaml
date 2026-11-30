@@ -387,6 +387,8 @@
                                     <ComboBoxItem Content="Sage"/><ComboBoxItem Content="Ocean"/>
                                 </ComboBox>
                                 <ToggleSwitch x:Name="CapsuleToggle" Header="Top-center capsule"/>
+                                <ToggleSwitch x:Name="FloatingToggle" Header="Floating Iris over the desktop (Ctrl + Alt + F)"/>
+                                <ToggleSwitch x:Name="RoamingToggle" Header="Let floating Iris roam slowly"/>
                                 <ToggleSwitch x:Name="MotionToggle" Header="Reduce Iris motion"/>
                                 <TextBlock x:Name="ShortcutStatus" Style="{StaticResource IrisCaption}"/>
                             </StackPanel>

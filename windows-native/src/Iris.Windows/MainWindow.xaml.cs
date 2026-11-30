@@ -19,6 +19,9 @@ public sealed partial class MainWindow : Window
     private readonly Dictionary<Guid, CancellationTokenSource> agentRuns = [];
     private readonly NativeSpeech speech = new();
     private readonly DesktopPresence presence;
+    private readonly FloatingCompanion floating;
+    private bool speakNextReply;
+    private bool sendAfterDictation;
     private Workspace workspace = Workspace.Empty();
     private Conversation? selected;
     private CancellationTokenSource? chatRequest;
@@ -73,6 +76,16 @@ public sealed partial class MainWindow : Window
         }
         faceBlink.Tick += (_, _) => BlinkFace();
         presence = new(this, Accent);
+        floating = new(Accent, () => chatRequest is not null || dictating, AskFromFloating, DictateFromFloating,
+            () => chatRequest?.Cancel(), OpenChatFromFloating);
+        presence.FloatingRequested += () => SetFloating(!floating.Visible, persist: true);
+        presence.TypingRequested += () => { SetFloating(true, persist: true); floating.ShowTyping(); };
+        floating.RoamingChanged += async roam =>
+        {
+            workspace = workspace with { Settings = workspace.Settings with { Roaming = roam } };
+            RoamingToggle.IsOn = roam;
+            await SaveAsync();
+        };
         AppTargets.ItemsSource = DesktopTools.Names;
         AppTargets.SelectedIndex = 0;
         ShortcutStatus.Text = presence.HasShortcut ? "Ctrl+Alt+Space brings Iris forward." : "Ctrl+Alt+Space is unavailable. Open Iris from the taskbar.";
@@ -80,6 +93,7 @@ public sealed partial class MainWindow : Window
         {
             closed = true;
             faceBlink.Stop();
+            floating.Hide();
             chatRequest?.Cancel();
             desktopRequest?.Cancel();
             imageRequest?.Cancel();
@@ -251,6 +265,11 @@ public sealed partial class MainWindow : Window
                 ScrollToEnd();
             }
             target.Messages.Add(new("assistant", output.ToString()));
+            if (speakNextReply && !closed)
+            {
+                try { await speech.SpeakAsync(output.ToString()); }
+                catch (Exception) { Show("Voice unavailable", "Check your installed Windows voices."); }
+            }
         }
         catch (OperationCanceledException)
         {
@@ -265,6 +284,7 @@ public sealed partial class MainWindow : Window
         finally
         {
             chatRequest = null;
+            speakNextReply = false;
             if (!closed)
             {
                 SetBusy(false);
@@ -581,12 +601,17 @@ public sealed partial class MainWindow : Window
         try
         {
             var transcript = await speech.DictateAsync();
-            if (!closed && transcript.Length > 0) Composer.Text = (Composer.Text + " " + transcript).Trim();
+            if (!closed && transcript.Length > 0)
+            {
+                Composer.Text = (Composer.Text + " " + transcript).Trim();
+                if (sendAfterDictation) { speakNextReply = true; sendAfterDictation = false; dictating = false; Send(SendButton, new RoutedEventArgs()); }
+            }
         }
         catch (Exception) { if (!closed) Show("Dictation unavailable", "Check Windows microphone access and speech settings."); }
         finally
         {
             dictating = false;
+            sendAfterDictation = false;
             if (!closed) { VoiceButton.IsEnabled = true; UpdateEyes(chatRequest is null ? 24 : 18); }
         }
     }
@@ -607,6 +632,8 @@ public sealed partial class MainWindow : Window
         Theme.SelectedIndex = Math.Max(0, Array.IndexOf(Accents, settings.Accent));
         CapsuleToggle.IsOn = settings.Capsule;
         MotionToggle.IsOn = settings.ReduceMotion;
+        FloatingToggle.IsOn = settings.Floating;
+        RoamingToggle.IsOn = settings.Roaming;
         var accent = ThemeColor(settings.Accent);
         Accent.Color = accent;
         AccentTint.Color = global::Windows.UI.Color.FromArgb(38, accent.R, accent.G, accent.B);
@@ -615,13 +642,15 @@ public sealed partial class MainWindow : Window
         reduceMotion = settings.ReduceMotion;
         if (reduceMotion) { faceBlink.Stop(); Gaze.X = Gaze.Y = 0; } else faceBlink.Start();
         presence.Configure(settings.Capsule, settings.ReduceMotion);
+        floating.Configure(!settings.ReduceMotion, settings.Roaming);
+        if (started) SetFloating(settings.Floating, persist: false);
     }
 
     private async void SaveSettings(object sender, RoutedEventArgs args)
     {
         if (!savingAllowed) { Show("Workspace protected", "Settings will not be saved while the workspace needs recovery."); return; }
         var settings = new Settings((ProviderKind)Math.Max(0, Provider.SelectedIndex), EndpointField.Text.Trim(), ModelField.Text.Trim(),
-            Accents[Math.Clamp(Theme.SelectedIndex, 0, Accents.Length - 1)], CapsuleToggle.IsOn, MotionToggle.IsOn, CloudflareAccount.Text.Trim());
+            Accents[Math.Clamp(Theme.SelectedIndex, 0, Accents.Length - 1)], CapsuleToggle.IsOn, MotionToggle.IsOn, CloudflareAccount.Text.Trim(), FloatingToggle.IsOn, RoamingToggle.IsOn);
         try
         {
             if (!string.IsNullOrEmpty(settings.Model)) _ = ChatClient.Endpoint(settings);
@@ -655,6 +684,42 @@ public sealed partial class MainWindow : Window
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
         { if (!closed) Show("Save failed", "Iris could not write the workspace. Existing saved data was kept."); }
         finally { saveGate.Release(); }
+    }
+
+    private async void SetFloating(bool show, bool persist)
+    {
+        if (closed) return;
+        if (show) floating.Show(); else floating.Hide();
+        FloatingToggle.IsOn = show;
+        if (!persist || workspace.Settings.Floating == show) return;
+        workspace = workspace with { Settings = workspace.Settings with { Floating = show } };
+        await SaveAsync();
+    }
+
+    // Floating typing: send through the normal chat pipeline, then read the reply aloud (Mac: natural speech is
+    // the floating output; full text stays in the desktop chat).
+    private void AskFromFloating(string text)
+    {
+        if (closed || !started || chatRequest is not null) return;
+        Navigation.SelectedItem = ChatItem;
+        UpdateHistory(selected);
+        Composer.Text = text;
+        speakNextReply = true;
+        Send(SendButton, new RoutedEventArgs());
+    }
+
+    private void DictateFromFloating()
+    {
+        if (closed || dictating || chatRequest is not null) return;
+        sendAfterDictation = true;
+        Dictate(VoiceButton, new RoutedEventArgs());
+    }
+
+    private void OpenChatFromFloating()
+    {
+        floating.Hide();
+        FloatingToggle.IsOn = false;
+        Activate();
     }
 
     // Callers pass the legacy 24 (idle) / 18 (busy) scale; the desktop face is drawn at Mac size.
