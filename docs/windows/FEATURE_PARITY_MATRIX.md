@@ -1,6 +1,6 @@
 # Feature parity matrix
 
-Compared with Mac 2.1.14. RC refers exclusively to the WinUI candidate. All Windows UI remains runtime-unverified at transfer. P0 establishes a usable, tested base; P1 restores defining interactions; P2 expands coverage. Status describes the checked-in implementation. The [native checkpoint](../../windows-native/docs/FEATURE_PARITY.md) details SDK and fixture evidence; the [architecture](WINDOWS_ARCHITECTURE.md) maps Windows source files.
+Compared with Mac 2.1.14. RC refers exclusively to the WinUI candidate. All Windows UI remained runtime-unverified at transfer. On Nov 30, 2026, launch, fixture chat, restart persistence and Notepad/File Explorer launch verification passed on Windows 11 ARM64 (VM); see the [testing plan evidence log](WINDOWS_TESTING_PLAN.md#evidence-log). P0 establishes a usable, tested base; P1 restores defining interactions; P2 expands coverage. Status describes the checked-in implementation. The [native checkpoint](../../windows-native/docs/FEATURE_PARITY.md) details SDK and fixture evidence; the [architecture](WINDOWS_ARCHITECTURE.md) maps Windows source files.
 
 | Feature | Mac implementation and dependencies | Native Windows status and required adaptation | Priority | Acceptance case / known limit |
 |---|---|---|---|---|
