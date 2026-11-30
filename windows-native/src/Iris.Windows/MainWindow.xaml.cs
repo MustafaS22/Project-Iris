@@ -91,6 +91,7 @@ public sealed partial class MainWindow : Window
         {
             closed = true;
             faceBlink.Stop();
+            studyRequest?.Cancel();
             floating.Hide();
             chatRequest?.Cancel();
             desktopRequest?.Cancel();
@@ -121,6 +122,7 @@ public sealed partial class MainWindow : Window
         RenderMemories();
         RenderAgents();
         await LoadKnowledgeAsync(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AriZe", "Iris"));
+        await LoadStudyAsync(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AriZe", "Iris"));
         // First run: a new workspace with no chats and no model configured starts the guided setup once.
         if (!workspace.Settings.Onboarded && workspace.Chats.Count == 0 && string.IsNullOrWhiteSpace(workspace.Settings.Model) && savingAllowed) ShowOnboarding(0);
     }
@@ -148,7 +150,7 @@ public sealed partial class MainWindow : Window
     {
         PageTitle.Text = tag switch
         {
-            "agents" => "Agents", "memory" => "Memory", "knowledge" => "Knowledge", "computer" => "Computer", "images" => "Images",
+            "agents" => "Agents", "memory" => "Memory", "knowledge" => "Knowledge", "study" => "Study", "computer" => "Computer", "images" => "Images",
             "mcp" => "Connections", "settings" => "Settings", _ => "Chat"
         };
         ChatActions.Visibility = tag == "chat" ? Visibility.Visible : Visibility.Collapsed;
@@ -156,6 +158,8 @@ public sealed partial class MainWindow : Window
         AgentsPage.Visibility = tag == "agents" ? Visibility.Visible : Visibility.Collapsed;
         MemoryPage.Visibility = tag == "memory" ? Visibility.Visible : Visibility.Collapsed;
         KnowledgePage.Visibility = tag == "knowledge" ? Visibility.Visible : Visibility.Collapsed;
+        StudyPage.Visibility = tag == "study" ? Visibility.Visible : Visibility.Collapsed;
+        if (tag == "study" && started) ShowStudyTab();
         if (tag == "knowledge" && started) RenderKnowledge();
         ComputerPage.Visibility = tag == "computer" ? Visibility.Visible : Visibility.Collapsed;
         ImagePage.Visibility = tag == "images" ? Visibility.Visible : Visibility.Collapsed;

@@ -288,6 +288,16 @@ public sealed partial class MainWindow
         Show("Library cleared", "Your knowledge library is empty.");
     }
 
+    private async void ClearStudy(object sender, RoutedEventArgs args)
+    {
+        if (!studySaving) { Show("Study protected", "Study changes are not saved while the library needs recovery."); return; }
+        if (!await ConfirmAsync("Clear saved study work?", $"{study.Items.Count} saved deck(s), map(s) and summaries will be deleted. This cannot be undone.", "Clear study")) return;
+        study.Items.Clear();
+        ClearStudyResult();
+        await SaveStudyAsync();
+        Show("Study cleared", "Saved study work was deleted.");
+    }
+
     private async void ClearAllKeys(object sender, RoutedEventArgs args)
     {
         if (!await ConfirmAsync("Remove all saved keys?", "Provider API keys and the Workers AI token saved by Windows for your account will be deleted.", "Remove keys")) return;

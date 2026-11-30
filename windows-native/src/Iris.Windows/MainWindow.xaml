@@ -75,6 +75,12 @@
                         <TextBlock Text="Knowledge"/>
                     </StackPanel>
                 </ListViewItem>
+                <ListViewItem Tag="study" AutomationProperties.Name="Study">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <FontIcon Glyph="&#xE7BE;" FontSize="18" FontFamily="{StaticResource IrisIconFont}"/>
+                        <TextBlock Text="Study"/>
+                    </StackPanel>
+                </ListViewItem>
                 <ListViewItem Tag="computer" AutomationProperties.Name="Computer">
                     <StackPanel Orientation="Horizontal" Spacing="16">
                         <FontIcon Glyph="&#xE7F4;" FontSize="18" FontFamily="{StaticResource IrisIconFont}"/>
@@ -333,6 +339,56 @@
                     </Grid>
                 </Grid>
 
+                <!-- Study: flashcards, mind map, summary, doubts and plans, with saved work (Mac: Studio skills) -->
+                <ScrollViewer x:Name="StudyPage" Visibility="Collapsed" Padding="40,30,40,30">
+                    <StackPanel Spacing="20" MaxWidth="1000">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Study" Style="{StaticResource IrisPageTitle}"/>
+                            <TextBlock Text="Turn material into practice, maps, summaries and plans. Results are saved only when you choose." Style="{StaticResource IrisSubtitle}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="26">
+                            <Button x:Name="StudyTabFlash" Tag="Flashcards" Click="StudyTabClick" Style="{StaticResource IrisTabButton}" Content="Flashcards" FontSize="16"/>
+                            <Button x:Name="StudyTabMap" Tag="MindMap" Click="StudyTabClick" Style="{StaticResource IrisTabButton}" Content="Mind map" FontSize="16"/>
+                            <Button x:Name="StudyTabSummary" Tag="Summary" Click="StudyTabClick" Style="{StaticResource IrisTabButton}" Content="Summary" FontSize="16"/>
+                            <Button x:Name="StudyTabDoubt" Tag="Doubt" Click="StudyTabClick" Style="{StaticResource IrisTabButton}" Content="Doubts" FontSize="16"/>
+                            <Button x:Name="StudyTabPlan" Tag="Plan" Click="StudyTabClick" Style="{StaticResource IrisTabButton}" Content="Plan" FontSize="16"/>
+                            <Button x:Name="StudyTabSaved" Tag="Saved" Click="StudyTabClick" Style="{StaticResource IrisTabButton}" Content="Saved" FontSize="16"/>
+                        </StackPanel>
+                        <Border x:Name="StudyBrief" Style="{StaticResource IrisCard}">
+                            <StackPanel Spacing="14">
+                                <TextBlock x:Name="StudySkillTitle" Style="{StaticResource IrisSectionTitle}"/>
+                                <TextBlock x:Name="StudySkillSubtitle" Style="{StaticResource IrisCaption}"/>
+                                <TextBox x:Name="StudyInput" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="110" MaxHeight="240" MaxLength="40000"
+                                         PlaceholderText="A topic, a question you are stuck on, or paste your notes…" AutomationProperties.Name="Study request"/>
+                                <ComboBox x:Name="StudyReference" Header="Use saved knowledge as reference (optional)" MinWidth="360" MinHeight="44" AutomationProperties.Name="Reference knowledge"/>
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button x:Name="StudyGenerate" Content="Generate" Click="StudyGo" Style="{StaticResource IrisPrimaryButton}"/>
+                                    <Button x:Name="StudyStop" Content="Stop" Click="StudyCancel" IsEnabled="False" Style="{StaticResource IrisPillButton}"/>
+                                    <ProgressRing x:Name="StudyProgress" IsActive="False" Visibility="Collapsed" Width="24" Height="24"/>
+                                </StackPanel>
+                                <TextBlock x:Name="StudyStatus" TextWrapping="Wrap" FontSize="14" AutomationProperties.LiveSetting="Polite"/>
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="StudySavedCard" Style="{StaticResource IrisCard}" Visibility="Collapsed">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="Saved work" Style="{StaticResource IrisSectionTitle}"/>
+                                <TextBlock x:Name="StudySavedEmpty" Text="Nothing saved yet. Generate something and choose Save." Style="{StaticResource IrisCaption}"/>
+                                <StackPanel x:Name="StudySavedList" Spacing="8"/>
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="StudyResultCard" Style="{StaticResource IrisCard}" Visibility="Collapsed">
+                            <StackPanel Spacing="16">
+                                <StackPanel x:Name="StudyResult" Spacing="14"/>
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button x:Name="StudySave" Content="Save" Click="StudySaveClick" Style="{StaticResource IrisPrimaryButton}"/>
+                                    <Button x:Name="StudyDelete" Content="Delete" Click="StudyDeleteClick" Visibility="Collapsed" Style="{StaticResource IrisPillButton}"/>
+                                    <Button Content="Use in chat" Click="StudyToChat" Style="{StaticResource IrisPillButton}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
                 <!-- Computer -->
                 <ScrollViewer x:Name="ComputerPage" Visibility="Collapsed" Padding="40,30,40,30">
                     <StackPanel Spacing="20" MaxWidth="1000">
@@ -549,6 +605,7 @@
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="10">
                                         <Button Content="Clear knowledge library" Click="ClearKnowledge" Style="{StaticResource IrisPillButton}"/>
+                                        <Button Content="Clear study work" Click="ClearStudy" Style="{StaticResource IrisPillButton}"/>
                                         <Button Content="Remove all saved keys" Click="ClearAllKeys" Style="{StaticResource IrisPillButton}"/>
                                     </StackPanel>
                                 </StackPanel>
