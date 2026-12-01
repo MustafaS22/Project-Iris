@@ -17,8 +17,8 @@ enum IrisState: String, Codable, CaseIterable {
 enum UserRole: String, Codable, CaseIterable { case student = "Student", developer = "Developer", everyday = "Everyday" }
 enum IrisTheme: String, Codable, CaseIterable { case apricot = "Apricot", sage = "Sage", ice = "Ice", ocean = "Ocean", rose = "Rose", lilac = "Lilac", sunshine = "Sunshine", custom = "Custom" }
 enum KnowledgeSource: String, Codable, CaseIterable {
-    case local = "LM Studio", openAI = "OpenAI", gemini = "Gemini", claude = "Claude", googleKnowledge = "Google knowledge"
-    static let modelProviders: [Self] = [.openAI, .gemini, .claude, .local]
+    case local = "LM Studio", openAI = "OpenAI", gemini = "Gemini", claude = "Claude", ollama = "Ollama Cloud", googleKnowledge = "Google knowledge"
+    static let modelProviders: [Self] = [.openAI, .gemini, .claude, .ollama, .local]
 }
 
 enum FishVoice: String, CaseIterable, Identifiable {

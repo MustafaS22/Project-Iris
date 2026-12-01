@@ -3,9 +3,10 @@ import OSLog
 
 struct ModelService {
     private static let log = Logger(subsystem: "com.projectiris.Project-IRIS", category: "model")
-    private static func request(base: String, path: String, method: String = "GET", body: [String: Any]? = nil) throws -> URLRequest {
+    private static func request(base: String, path: String, method: String = "GET", body: [String: Any]? = nil, token: String? = nil) throws -> URLRequest {
         let url = try ProviderEndpoint.validate(base).appendingPathComponent(path)
         var req = URLRequest(url: url); req.httpMethod = method; req.timeoutInterval = 90
+        if let token { req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
         if let body { req.httpBody = try JSONSerialization.data(withJSONObject: body); req.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         return req
     }
@@ -20,12 +21,12 @@ struct ModelService {
         guard data.count < 8_000_000 else { throw IrisFailure.message("The server response exceeded the safe size limit.") }
         return data
     }
-    static func models(server: String, session: URLSession = .shared) async throws -> [String] {
+    static func models(server: String, token: String? = nil, session: URLSession = .shared) async throws -> [String] {
         struct Models: Decodable { struct Model: Decodable { let id: String }; let data: [Model] }
-        let data = try await data(for: request(base: server, path: "models"), session: session)
+        let data = try await data(for: request(base: server, path: "models", token: token), session: session)
         return try JSONDecoder().decode(Models.self, from: data).data.map(\.id)
     }
-    static func answer(server: String, model: String, messages: [ChatMessage], context: String, role: UserRole, skill: String = "", personality: IrisPersonality = .companion, images: [ModelImage] = [], liveData: String = "", onPartial: (@MainActor (String) -> Void)? = nil, draftInstruction: String? = nil, outputLimit: Int? = nil, session: URLSession = .shared) async throws -> String {
+    static func answer(server: String, model: String, messages: [ChatMessage], context: String, role: UserRole, skill: String = "", personality: IrisPersonality = .companion, images: [ModelImage] = [], liveData: String = "", onPartial: (@MainActor (String) -> Void)? = nil, draftInstruction: String? = nil, outputLimit: Int? = nil, session: URLSession = .shared, token: String? = nil) async throws -> String {
         guard !model.trimmingCharacters(in: .whitespaces).isEmpty else { throw IrisFailure.message("Choose a model identifier in Knowledge Source first.") }
         let compact = ResponsePromptPolicy.usesCompactPrompt(prompt: messages.last(where: { $0.role == "user" })?.text ?? "", skill: skill, hasImages: !images.isEmpty, context: context)
         var system: String
@@ -44,10 +45,14 @@ struct ModelService {
         payload += AttachmentPayload.messages(messages, images: images, provider: "local")
         let body: [String: Any] = ["model": model, "messages": payload, "stream": onPartial != nil, "temperature": 0.55, "max_tokens": outputLimit ?? (draftInstruction != nil ? 650 : skill.isEmpty ? 1200 : 6000)]
         struct Completion: Decodable { struct Choice: Decodable { struct Message: Decodable { let content: String? }; let message: Message }; let choices: [Choice] }
-        let req = try request(base: server, path: "chat/completions", method: "POST", body: body)
+        let req = try request(base: server, path: "chat/completions", method: "POST", body: body, token: token)
         if let onPartial {
             let (bytes, response) = try await session.bytes(for: req)
-            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else { throw IrisFailure.message("LM Studio rejected the request. For images, load a vision-capable model and its vision adapter, then try again. Your attachments were kept.") }
+            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+                if token != nil { throw IrisFailure.message(code == 401 ? "Ollama rejected the API key. Replace it in Settings → AI." : code == 403 ? "This model needs a paid Ollama plan. Choose another model in Settings → AI." : code == 429 ? "Ollama's free usage limit was reached. Try again later." : "Ollama rejected the request (HTTP \(code)).") }
+                throw IrisFailure.message("LM Studio rejected the request. For images, load a vision-capable model and its vision adapter, then try again. Your attachments were kept.")
+            }
             await onPartial("")
             var stream = ProviderStream(kind: .local)
             for try await line in bytes.lines {
