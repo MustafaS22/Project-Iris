@@ -151,11 +151,11 @@ public sealed partial class MainWindow
             ShowStudyResult(kind, output.ToString(), null);
             StudyStatus.Text = "";
             // TEMP diagnostic for the clipped scroll finding; remove after the cause is found.
-            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
-            {
-                var work = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
-                StudyStatus.Text = $"view {StudyPage.ViewportHeight:F0} ext {StudyPage.ExtentHeight:F0} page {StudyPage.ActualHeight:F0} shell {Shell.ActualHeight:F0} win {AppWindow.Size.Height} work {work.Height} scale {Shell.XamlRoot.RasterizationScale:F2} content {Content.XamlRoot.Size.Height:F0}";
-            });
+            string Probe() => $"view {StudyPage.ViewportHeight:F0} ext {StudyPage.ExtentHeight:F0} content {((FrameworkElement)StudyPage.Content).ActualHeight:F0} card {StudyResultCard.ActualHeight:F0} result {StudyResult.ActualHeight:F0} page {StudyPage.ActualHeight:F0} shell {Shell.ActualHeight:F0}";
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => StudyStatus.Text = "now: " + Probe());
+            var probeTimer = new Microsoft.UI.Xaml.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            probeTimer.Tick += (_, _) => { probeTimer.Stop(); StudyStatus.Text += "\nlater: " + Probe(); };
+            probeTimer.Start();
         }
         catch (OperationCanceledException)
         {
