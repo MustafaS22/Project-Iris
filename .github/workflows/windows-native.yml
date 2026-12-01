@@ -106,8 +106,14 @@ jobs:
       - name: Build one installer for x64 and ARM64 (unsigned)
         run: |
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
-          & $iscc "/DAppVersion=2.0" "/DPayloadX64=$PWD/payload/unpacked-x64" "/DPayloadArm64=$PWD/payload/unpacked-arm64" windows-native/packaging/Iris.iss
-          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed.' }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found at $iscc" }
+          $x64 = (Resolve-Path payload/unpacked-x64).Path
+          $arm = (Resolve-Path payload/unpacked-arm64).Path
+          $script = (Resolve-Path windows-native/packaging/Iris.iss).Path
+          New-Item -ItemType Directory -Force windows-native/artifacts/installer | Out-Null
+          Get-ChildItem $arm | Select-Object -First 5 Name
+          & $iscc "/DAppVersion=2.0" "/DPayloadX64=$x64" "/DPayloadArm64=$arm" $script
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
           Get-ChildItem windows-native/artifacts/installer | ForEach-Object {
             Get-FileHash -Algorithm SHA256 $_.FullName | Format-List | Out-File ($_.FullName + '.sha256')
           }
