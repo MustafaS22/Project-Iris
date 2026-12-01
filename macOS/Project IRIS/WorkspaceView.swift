@@ -237,8 +237,8 @@ struct SourceSettings: View {
                 Text("Start LM Studio's local server and load a chat model. Default: http://127.0.0.1:1234/v1. Remote servers require HTTPS.").font(.caption).foregroundStyle(.secondary)
             } else if iris.preferences.source == .claude {
                 ClaudeConnectionView(iris: iris)
-            } else if iris.preferences.source == .ollama {
-                OllamaConnectionView(iris: iris)
+            } else if let keyed = KeyedProvider.forSource(iris.preferences.source) {
+                KeyedProviderConnectionView(provider: keyed, iris: iris)
             } else {
                 Text(iris.preferences.source == .openAI ? "Use an eligible ChatGPT account, with permission to use your plan in Iris. Your ChatGPT conversations aren't shared." : "Use Google sign-in with Iris's registered Google app. Gemini API access and quota are separate from the Gemini consumer subscription.").font(.system(size: 12)).foregroundStyle(.secondary)
                 HStack {

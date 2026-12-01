@@ -26,7 +26,7 @@ struct ModelService {
         let data = try await data(for: request(base: server, path: "models", token: token), session: session)
         return try JSONDecoder().decode(Models.self, from: data).data.map(\.id)
     }
-    static func answer(server: String, model: String, messages: [ChatMessage], context: String, role: UserRole, skill: String = "", personality: IrisPersonality = .companion, images: [ModelImage] = [], liveData: String = "", onPartial: (@MainActor (String) -> Void)? = nil, draftInstruction: String? = nil, outputLimit: Int? = nil, session: URLSession = .shared, token: String? = nil) async throws -> String {
+    static func answer(server: String, model: String, messages: [ChatMessage], context: String, role: UserRole, skill: String = "", personality: IrisPersonality = .companion, images: [ModelImage] = [], liveData: String = "", onPartial: (@MainActor (String) -> Void)? = nil, draftInstruction: String? = nil, outputLimit: Int? = nil, session: URLSession = .shared, token: String? = nil, providerName: String = "The provider") async throws -> String {
         guard !model.trimmingCharacters(in: .whitespaces).isEmpty else { throw IrisFailure.message("Choose a model identifier in Knowledge Source first.") }
         let compact = ResponsePromptPolicy.usesCompactPrompt(prompt: messages.last(where: { $0.role == "user" })?.text ?? "", skill: skill, hasImages: !images.isEmpty, context: context)
         var system: String
@@ -50,7 +50,7 @@ struct ModelService {
             let (bytes, response) = try await session.bytes(for: req)
             guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
                 let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-                if token != nil { throw IrisFailure.message(code == 401 ? "Ollama rejected the API key. Replace it in Settings → AI." : code == 403 ? "This model needs a paid Ollama plan. Choose another model in Settings → AI." : code == 429 ? "Ollama's free usage limit was reached. Try again later." : "Ollama rejected the request (HTTP \(code)).") }
+                if token != nil { throw IrisFailure.message(code == 401 ? "\(providerName) rejected the key. Reconnect in Settings → AI." : code == 402 ? "\(providerName) needs credits for this model. Choose a free model in Settings → AI." : code == 403 ? "This model isn't available on your \(providerName) plan. Choose another model in Settings → AI." : code == 429 ? "\(providerName)'s usage limit was reached. Try again later." : "\(providerName) rejected the request (HTTP \(code)).") }
                 throw IrisFailure.message("LM Studio rejected the request. For images, load a vision-capable model and its vision adapter, then try again. Your attachments were kept.")
             }
             await onPartial("")

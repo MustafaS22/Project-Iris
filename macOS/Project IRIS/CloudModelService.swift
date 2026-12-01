@@ -4,7 +4,7 @@ import Foundation
 enum CloudModelService {
     static func models(source: KnowledgeSource) async throws -> [String] {
         if source == .claude { return try await ClaudeModelService.models() }
-        if source == .ollama { return try await OllamaCloudService.models() }
+        if let keyed = KeyedProvider.forSource(source) { return try await keyed.models() }
         let token = try await AccountService.bearer(for: source)
         let url = URL(string: source == .openAI ? "https://api.openai.com/v1/models" : "https://generativelanguage.googleapis.com/v1beta/models")!
         let (data, response) = try await URLSession.shared.data(for: try request(url: url, token: token, source: source))
@@ -17,8 +17,8 @@ enum CloudModelService {
         return (object["models"] as? [[String: Any]] ?? []).filter { ($0["supportedGenerationMethods"] as? [String] ?? []).contains("generateContent") }.compactMap { $0["name"] as? String }
     }
     static func answer(source: KnowledgeSource, model: String, messages: [ChatMessage], context: String, skill: String = "", personality: IrisPersonality = .companion, images: [ModelImage] = [], liveData: String = "", onPartial: (@MainActor (String) -> Void)? = nil, draftInstruction: String? = nil, outputLimit: Int? = nil, session: URLSession = .shared) async throws -> String {
-        if source == .ollama {
-            return try await OllamaCloudService.answer(model: model, messages: messages, context: context, skill: skill, personality: personality, images: images, liveData: liveData, onPartial: onPartial, draftInstruction: draftInstruction, outputLimit: outputLimit, session: session)
+        if let keyed = KeyedProvider.forSource(source) {
+            return try await keyed.answer(model: model, messages: messages, context: context, skill: skill, personality: personality, images: images, liveData: liveData, onPartial: onPartial, draftInstruction: draftInstruction, outputLimit: outputLimit, session: session)
         }
         // Claude uses a Keychain API key, read by ClaudeModelService, not an OAuth bearer.
         let token = source == .claude ? "" : try await AccountService.bearer(for: source)
