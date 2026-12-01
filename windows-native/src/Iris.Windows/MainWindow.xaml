@@ -240,8 +240,8 @@
                 </Grid>
 
                 <!-- Agents -->
-                <ScrollViewer x:Name="AgentsPage" Visibility="Collapsed">
-                    <StackPanel Spacing="20" MaxWidth="1000" Margin="40,30,40,30" HorizontalAlignment="Stretch">
+                <ScrollViewer x:Name="AgentsPage" Visibility="Collapsed" Padding="40,30,40,30">
+                    <StackPanel Spacing="20" MaxWidth="1000" HorizontalAlignment="Stretch">
                         <StackPanel Spacing="6">
                             <TextBlock Text="Agents" Style="{StaticResource IrisPageTitle}"/>
                             <TextBlock Text="Delegate a larger text task and keep chatting while Iris works." Style="{StaticResource IrisSubtitle}"/>
@@ -259,8 +259,8 @@
                 </ScrollViewer>
 
                 <!-- Memory -->
-                <ScrollViewer x:Name="MemoryPage" Visibility="Collapsed">
-                    <StackPanel Spacing="20" MaxWidth="1000" Margin="40,30,40,30">
+                <ScrollViewer x:Name="MemoryPage" Visibility="Collapsed" Padding="40,30,40,30">
+                    <StackPanel Spacing="20" MaxWidth="1000">
                         <StackPanel Spacing="6">
                             <TextBlock Text="Your memory" Style="{StaticResource IrisPageTitle}"/>
                             <TextBlock Text="Details Iris should remember. Matching entries are sent to the selected model with a related request." Style="{StaticResource IrisSubtitle}"/>
@@ -340,8 +340,8 @@
                 </Grid>
 
                 <!-- Study: flashcards, mind map, summary, doubts and plans, with saved work (Mac: Studio skills) -->
-                <ScrollViewer x:Name="StudyPage" Visibility="Collapsed">
-                    <StackPanel Spacing="20" MaxWidth="1000" Margin="40,30,40,30">
+                <ScrollViewer x:Name="StudyPage" Visibility="Collapsed" Padding="40,30,40,30">
+                    <StackPanel Spacing="20" MaxWidth="1000">
                         <StackPanel Spacing="6">
                             <TextBlock Text="Study" Style="{StaticResource IrisPageTitle}"/>
                             <TextBlock Text="Turn material into practice, maps, summaries and plans. Results are saved only when you choose." Style="{StaticResource IrisSubtitle}"/>
@@ -390,8 +390,8 @@
                 </ScrollViewer>
 
                 <!-- Computer -->
-                <ScrollViewer x:Name="ComputerPage" Visibility="Collapsed">
-                    <StackPanel Spacing="20" MaxWidth="1000" Margin="40,30,40,30">
+                <ScrollViewer x:Name="ComputerPage" Visibility="Collapsed" Padding="40,30,40,30">
+                    <StackPanel Spacing="20" MaxWidth="1000">
                         <StackPanel Spacing="6">
                             <TextBlock Text="Computer" Style="{StaticResource IrisPageTitle}"/>
                             <TextBlock Text="Choose an app to open. Iris checks whether its window reached the foreground and reports only what it observed." Style="{StaticResource IrisSubtitle}"/>
@@ -410,8 +410,8 @@
                 </ScrollViewer>
 
                 <!-- Images -->
-                <ScrollViewer x:Name="ImagePage" Visibility="Collapsed">
-                    <StackPanel Spacing="20" MaxWidth="1000" Margin="40,30,40,30" HorizontalAlignment="Stretch">
+                <ScrollViewer x:Name="ImagePage" Visibility="Collapsed" Padding="40,30,40,30">
+                    <StackPanel Spacing="20" MaxWidth="1000" HorizontalAlignment="Stretch">
                         <StackPanel Spacing="6">
                             <TextBlock Text="Images" Style="{StaticResource IrisPageTitle}"/>
                             <TextBlock Text="Generate an image with Cloudflare Workers AI. Requests use your account’s quota or billing." Style="{StaticResource IrisSubtitle}"/>
@@ -435,8 +435,8 @@
                 </ScrollViewer>
 
                 <!-- Connections (MCP) -->
-                <ScrollViewer x:Name="McpPage" Visibility="Collapsed">
-                    <StackPanel Spacing="20" MaxWidth="1000" Margin="40,30,40,30">
+                <ScrollViewer x:Name="McpPage" Visibility="Collapsed" Padding="40,30,40,30">
+                    <StackPanel Spacing="20" MaxWidth="1000">
                         <StackPanel Spacing="6">
                             <TextBlock Text="Connections" Style="{StaticResource IrisPageTitle}"/>
                             <TextBlock Text="Connect a trusted Streamable HTTP MCP server. Iris shows the destination, tool and arguments before sending a call." Style="{StaticResource IrisSubtitle}"/>
@@ -467,8 +467,8 @@
                 </ScrollViewer>
 
                 <!-- Settings: Appearance, Voice, AI, Computer and Privacy sections (Mac: DESIGN.md Settings) -->
-                <ScrollViewer x:Name="SettingsPage" Visibility="Collapsed">
-                    <StackPanel Spacing="20" MaxWidth="1000" Margin="40,30,40,30">
+                <ScrollViewer x:Name="SettingsPage" Visibility="Collapsed" Padding="40,30,40,30">
+                    <StackPanel Spacing="20" MaxWidth="1000">
                         <StackPanel Spacing="6">
                             <TextBlock Text="Settings" Style="{StaticResource IrisPageTitle}"/>
                             <TextBlock Text="Appearance, voice, AI, computer access and privacy for Iris on this PC." Style="{StaticResource IrisSubtitle}"/>
