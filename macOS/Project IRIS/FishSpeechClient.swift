@@ -6,7 +6,7 @@ enum FishSpeechClient {
         guard !clean.isEmpty, clean.count <= 800 else {
             throw IrisFailure.message("\(voice.title) accepts up to 800 characters per speech segment.")
         }
-        var request = URLRequest(url: URL(string: "https://projectiris.lovelyabbey.chatgpt.site/api/voice/\(voice.rawValue)")!)
+        var request = URLRequest(url: URL(string: "https://iris.relay-mustafas22.workers.dev/api/voice/\(voice.rawValue)")!)
         request.httpMethod = "POST"
         request.timeoutInterval = 75
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

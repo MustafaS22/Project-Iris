@@ -83,7 +83,7 @@ struct IrisUpdatesView: View {
                 Text("Updates are verified before installation and replace Iris in its current location. Your chats, knowledge, memories, settings and saved provider credentials stay in place.").font(.callout).foregroundStyle(IrisDesign.secondary)
                 Text("macOS controls permissions. Moving from an older ad hoc build or changing signing identity can require approval again. Updates never reset or bypass your permissions.").font(.caption).foregroundStyle(IrisDesign.secondary)
             }
-            Link("Release notes & previous versions", destination: URL(string: "https://projectiris.lovelyabbey.chatgpt.site/releases")!).foregroundStyle(accent)
+            Link("Release notes & previous versions", destination: URL(string: "https://iris.relay-mustafas22.workers.dev/releases")!).foregroundStyle(accent)
         }.onAppear { updates.start() }
     }
 }

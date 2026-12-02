@@ -22,7 +22,7 @@
 	<key>SUEnableSystemProfiling</key>
 	<false/>
 	<key>SUFeedURL</key>
-	<string>https://projectiris.lovelyabbey.chatgpt.site/api/appcast</string>
+	<string>https://iris.relay-mustafas22.workers.dev/api/appcast</string>
 	<key>SUPublicEDKey</key>
 	<string>rmgj2iCA3wUXkyQvlRkwFYv/JnNFFHRPhXjradcwU3s=</string>
 	<key>SUVerifyUpdateBeforeExtraction</key>
