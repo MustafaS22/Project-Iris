@@ -195,8 +195,12 @@ final class AccountService: ObservableObject {
         let state = OAuthSecurity.random(), nonce = OAuthSecurity.random(), verifier = OAuthSecurity.random()
         let listener = OAuthCallback(); callback = listener
         let redirect = try await listener.begin(state: state)
-        let newRegistration = previous == nil
-        let clientID = source == .openAI ? (previous?.clientID ?? "dynamic_agent_client") : googleClientID.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A ChatGPT client registration belongs to the account and workspace that created it. If
+        // OpenAI rejected the saved one (for example "only available to members of its workspace"),
+        // the browser never returns, so the next attempt registers Iris again for the chosen account.
+        let freshKey = "IrisOpenAIFreshRegistration"
+        let newRegistration = previous == nil || (source == .openAI && UserDefaults.standard.bool(forKey: freshKey))
+        let clientID = source == .openAI ? (newRegistration ? "dynamic_agent_client" : previous!.clientID) : googleClientID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clientID.isEmpty else { throw IrisFailure.message("Set Iris's registered Google desktop OAuth client ID first.") }
         var fields = ["client_id": clientID, "response_type": "code", "redirect_uri": redirect.absoluteString, "state": state, "nonce": nonce, "code_challenge_method": "S256", "code_challenge": OAuthSecurity.challenge(verifier)]
         let authorize: String
@@ -217,7 +221,12 @@ final class AccountService: ObservableObject {
         }
         var components = URLComponents(string: authorize)!; components.queryItems = fields.map { URLQueryItem(name: $0.key, value: $0.value) }
         guard let url = components.url, NSWorkspace.shared.open(url) else { throw IrisFailure.message("The browser couldn't be opened for sign-in.") }
-        let response = try await listener.wait()
+        let response: [String: String]
+        do { response = try await listener.wait() } catch {
+            guard source == .openAI, !newRegistration, !(error is CancellationError) else { throw error }
+            UserDefaults.standard.set(true, forKey: freshKey)
+            throw IrisFailure.message("OpenAI didn't finish sign-in. If it said the app is only available to members of its workspace, try again: Iris will register a new connection for the account you choose. Your previous connection is unchanged.")
+        }
         if let error = response["error"] {
             if source != .openAI { throw IrisFailure.message(GoogleAuthorizationHelp.message(for: error)) }
             throw IrisFailure.message("Sign-in wasn't completed (\(error)). Your previous connection is unchanged.")
@@ -240,6 +249,7 @@ final class AccountService: ObservableObject {
         if source == .openAI, !scopes.contains("chatgpt.tokens.use.direct") { throw IrisFailure.message("ChatGPT plan usage wasn't granted. Enable it in the authorization flow before using Iris for AI requests.") }
         let credential = AccountCredential(source: source, clientID: issuedID, subject: identity.subject, email: identity.email, accessToken: token.access_token, refreshToken: token.refresh_token ?? (previous?.clientID == issuedID ? previous?.refreshToken : nil), idToken: idToken, scopes: scopes, expiresAt: Date().addingTimeInterval(token.expires_in ?? 3600))
         try await CredentialVault.saveAsync(credential)
+        if source == .openAI { UserDefaults.standard.removeObject(forKey: freshKey) }
         status = "Connected · \(identity.email ?? "verified account")"; Self.log.info("Account authorization validated")
     }
     static let callbackEnabled = true // Explicitly requested browser sign-in; listener binds only to 127.0.0.1.
