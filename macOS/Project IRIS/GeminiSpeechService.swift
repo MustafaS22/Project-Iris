@@ -17,7 +17,7 @@ enum GeminiSpeechVault {
         if !allowInteraction { request[kSecUseAuthenticationUI as String] = kSecUseAuthenticationUIFail }
         var result: CFTypeRef?; let status = SecItemCopyMatching(request as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let bytes = result as? Data else { throw IrisFailure.message("The Gemini voice key couldn't be read from Keychain.") }
+        guard status == errSecSuccess, let bytes = result as? Data else { throw IrisFailure.message("The Gemini API key couldn't be read from Keychain.") }
         return String(data: bytes, encoding: .utf8)
     }
     static func save(_ value: String) throws {
@@ -29,11 +29,11 @@ enum GeminiSpeechVault {
             var add = query; add[kSecValueData as String] = bytes; add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
             status = SecItemAdd(add as CFDictionary, nil)
         }
-        guard status == errSecSuccess else { throw IrisFailure.message("The Gemini voice key couldn't be saved securely.") }
+        guard status == errSecSuccess else { throw IrisFailure.message("The Gemini API key couldn't be saved securely.") }
     }
     static func delete() throws {
         let status = SecItemDelete(query as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else { throw IrisFailure.message("The Gemini voice key couldn't be removed.") }
+        guard status == errSecSuccess || status == errSecItemNotFound else { throw IrisFailure.message("The Gemini API key couldn't be removed.") }
     }
 }
 @MainActor enum GeminiSpeechService {

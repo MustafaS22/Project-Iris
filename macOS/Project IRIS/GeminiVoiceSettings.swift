@@ -86,3 +86,54 @@ struct GeminiVoiceSettings: View {
         iris.voice.speak("Hi, I'm Iris. What can I help with?", provider: "gemini", speed: iris.preferences.geminiSpeechSpeed ?? 1, preview: true, geminiVoice: name, geminiModel: iris.preferences.geminiSpeechModel ?? GeminiSpeechClient.defaultModel, geminiStyle: iris.preferences.geminiSpeechStyle ?? "Natural", geminiAuth: auth)
     }
 }
+
+/// Google AI Studio API key for Gemini chat. Shares the Keychain item with Gemini speech, so one key covers both.
+struct GeminiKeyConnectionView: View {
+    @ObservedObject var iris: IrisOrchestrator
+    @State private var draft = ""
+    @State private var suffix: String?
+    @State private var replacing = false
+    @State private var confirmRemove = false
+    @State private var status = "Checking Keychain…"
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Connect with a Google AI Studio API key. Gemini has a free tier with rate limits; the same key also powers Gemini speech.").font(.system(size: 12)).foregroundStyle(.secondary)
+            if let suffix, !replacing {
+                HStack {
+                    Label("API key ending " + suffix, systemImage: "checkmark.seal.fill").font(.system(size: 12, weight: .medium))
+                    Spacer()
+                    Button("Replace key") { replacing = true }
+                    Button("Remove key") { confirmRemove = true }
+                }
+            } else {
+                SecureField("Gemini API key", text: $draft).textFieldStyle(IrisTextFieldStyle()).onSubmit(save)
+                HStack {
+                    Button("Connect") { save() }.buttonStyle(IrisActionStyle(primary: true)).disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    if replacing { Button("Cancel") { replacing = false; draft = "" } }
+                    Link("Get a Gemini API key", destination: URL(string: "https://aistudio.google.com/api-keys")!).font(.system(size: 12))
+                }
+            }
+            Text(status).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+        }
+        .task {
+            do { let key = try await GeminiSpeechVault.readAsync(); suffix = key.map { String($0.suffix(4)) }; status = key == nil ? "No API key saved" : "Saved in this Mac’s Keychain" }
+            catch { status = error.localizedDescription }
+        }
+        .alert("Remove the Gemini API key?", isPresented: $confirmRemove) {
+            Button("Cancel", role: .cancel) {}
+            Button("Remove", role: .destructive) {
+                do { try GeminiSpeechVault.delete(); suffix = nil; status = "API key removed from this Mac"; iris.voice.stopSpeaking(); iris.providerChanged() }
+                catch { iris.error = error.localizedDescription }
+            }
+        } message: { Text("Gemini chat and Gemini speech stop using it. You can also delete the key in Google AI Studio.") }
+    }
+    private func save() {
+        do {
+            try GeminiSpeechVault.save(draft)
+            suffix = String(draft.trimmingCharacters(in: .whitespacesAndNewlines).suffix(4))
+            draft = ""; replacing = false; status = "Saved in this Mac’s Keychain"
+            iris.providerChanged()
+        } catch { status = error.localizedDescription }
+    }
+}

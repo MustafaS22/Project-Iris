@@ -5,9 +5,9 @@ enum CloudModelService {
     static func models(source: KnowledgeSource) async throws -> [String] {
         if source == .claude { return try await ClaudeModelService.models() }
         if let keyed = KeyedProvider.forSource(source) { return try await keyed.models() }
-        let token = try await AccountService.bearer(for: source)
+        let credential = try await credential(for: source)
         let url = URL(string: source == .openAI ? "https://api.openai.com/v1/models" : "https://generativelanguage.googleapis.com/v1beta/models")!
-        let (data, response) = try await URLSession.shared.data(for: try request(url: url, token: token, source: source))
+        let (data, response) = try await URLSession.shared.data(for: try request(url: url, credential: credential))
         try check(response)
         guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw IrisFailure.message("The provider returned an invalid model catalog.") }
         if source == .openAI {
@@ -21,7 +21,7 @@ enum CloudModelService {
             return try await keyed.answer(model: model, messages: messages, context: context, skill: skill, personality: personality, images: images, liveData: liveData, onPartial: onPartial, draftInstruction: draftInstruction, outputLimit: outputLimit, session: session)
         }
         // Claude uses a Keychain API key, read by ClaudeModelService, not an OAuth bearer.
-        let token = source == .claude ? "" : try await AccountService.bearer(for: source)
+        let credential: GeminiSpeechCredential = source == .claude ? .bearer("", project: nil) : try await credential(for: source)
         let compact = ResponsePromptPolicy.usesCompactPrompt(prompt: messages.last(where: { $0.role == "user" })?.text ?? "", skill: skill, hasImages: !images.isEmpty, context: context)
         var instruction: String
         if skill.hasPrefix("The user selected @") {
@@ -42,7 +42,7 @@ enum CloudModelService {
             var body: [String: Any] = ["model": model, "instructions": instruction, "input": input, "store": false, "stream": true]
             if let outputLimit { body["max_output_tokens"] = outputLimit }
             else if draftInstruction != nil { body["max_output_tokens"] = 1400 }
-            let req = try request(url: URL(string: "https://api.openai.com/v1/responses")!, token: token, source: source, body: body)
+            let req = try request(url: URL(string: "https://api.openai.com/v1/responses")!, credential: credential, body: body)
             let (bytes, response) = try await session.bytes(for: req)
             try check(response)
             onPartial?("")
@@ -61,7 +61,7 @@ enum CloudModelService {
         guard !identifier.isEmpty, identifier.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "." || $0 == "_" }) else { throw IrisFailure.message("Choose a model from the provider's catalog.") }
         let contents = AttachmentPayload.messages(messages, images: images, provider: "gemini")
         let body: [String: Any] = ["systemInstruction": ["parts": [["text": instruction]]], "contents": contents, "generationConfig": ["maxOutputTokens": outputLimit ?? (draftInstruction != nil ? 1400 : skill.isEmpty ? 1600 : 6000)]]
-        let req = try request(url: URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(identifier):streamGenerateContent?alt=sse")!, token: token, source: source, body: body)
+        let req = try request(url: URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(identifier):streamGenerateContent?alt=sse")!, credential: credential, body: body)
         let (bytes, response) = try await session.bytes(for: req); try check(response)
         onPartial?("")
         var stream = ProviderStream(kind: .gemini)
@@ -75,10 +75,21 @@ enum CloudModelService {
         guard stream.completed, !stream.text.isEmpty else { throw IrisFailure.message("Gemini returned an incomplete response. Partial text was kept.") }
         return stream.text
     }
-    private static func request(url: URL, token: String, source: KnowledgeSource, body: [String: Any]? = nil) throws -> URLRequest {
+    /// Gemini uses a saved Google AI Studio API key when there is one, otherwise the Google sign-in.
+    private static func credential(for source: KnowledgeSource) async throws -> GeminiSpeechCredential {
+        guard source == .gemini else { return .bearer(try await AccountService.bearer(for: source), project: nil) }
+        if let key = try await GeminiSpeechVault.readAsync(), !key.isEmpty { return .apiKey(key) }
+        guard try await CredentialVault.readAsync(.gemini, allowInteraction: false) != nil else { throw IrisFailure.message("Add a Gemini API key or continue with Google in Settings → AI providers.") }
+        return .bearer(try await AccountService.bearer(for: source), project: try GoogleAppConfiguration.read()?.projectID)
+    }
+    private static func request(url: URL, credential: GeminiSpeechCredential, body: [String: Any]? = nil) throws -> URLRequest {
         var request = URLRequest(url: url); request.timeoutInterval = 90
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        if source == .gemini, let project = try GoogleAppConfiguration.read()?.projectID, !project.isEmpty { request.setValue(project, forHTTPHeaderField: "x-goog-user-project") }
+        switch credential {
+        case .apiKey(let key): request.setValue(key, forHTTPHeaderField: "x-goog-api-key")
+        case .bearer(let token, let project):
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            if let project, !project.isEmpty { request.setValue(project, forHTTPHeaderField: "x-goog-user-project") }
+        }
         if let body { request.httpMethod = "POST"; request.setValue("application/json", forHTTPHeaderField: "Content-Type"); request.httpBody = try JSONSerialization.data(withJSONObject: body) }
         return request
     }

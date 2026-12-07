@@ -239,19 +239,20 @@ struct SourceSettings: View {
                 ClaudeConnectionView(iris: iris)
             } else if let keyed = KeyedProvider.forSource(iris.preferences.source) {
                 KeyedProviderConnectionView(provider: keyed, iris: iris)
+            } else if iris.preferences.source == .gemini {
+                GeminiKeyConnectionView(iris: iris)
+                DisclosureGroup("Use Google sign-in instead") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Use Google sign-in with Iris's registered Google app. Gemini API access and quota are separate from the Gemini consumer subscription. A saved API key is used first.").font(.system(size: 12)).foregroundStyle(.secondary)
+                        accountControls
+                        if !googleConfigured {
+                            Text("The Google app registration is missing from this build. Contact the developer or use the advanced configuration below.").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }.padding(.top, 6)
+                }.font(.system(size: 12))
             } else {
-                Text(iris.preferences.source == .openAI ? "Use an eligible ChatGPT account, with permission to use your plan in Iris. Your ChatGPT conversations aren't shared." : "Use Google sign-in with Iris's registered Google app. Gemini API access and quota are separate from the Gemini consumer subscription.").font(.system(size: 12)).foregroundStyle(.secondary)
-                HStack {
-                    if iris.accounts.authorizing { ProgressView().controlSize(.small); Button("Cancel sign-in") { iris.accounts.cancel() } }
-                    else {
-                        Button(iris.preferences.source == .openAI ? "Continue with ChatGPT" : (googleConfigured ? "Continue with Google" : "Set up Google sign-in…")) { signIn() }.buttonStyle(IrisActionStyle(primary: true))
-                        Button("Disconnect") { disconnect = true }
-                    }
-                }
-                Text(iris.accounts.status).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-                if iris.preferences.source == .gemini && !googleConfigured {
-                    Text("The Google app registration is missing from this build. Contact the developer or use the advanced configuration below.").font(.caption).foregroundStyle(.secondary)
-                }
+                Text("Use an eligible ChatGPT account, with permission to use your plan in Iris. Your ChatGPT conversations aren't shared.").font(.system(size: 12)).foregroundStyle(.secondary)
+                accountControls
             }
             HStack {
                 if iris.availableModels.isEmpty { TextField("Model identifier · leave blank to discover", text: field(\.model)).textFieldStyle(IrisTextFieldStyle()) }
@@ -272,6 +273,18 @@ struct SourceSettings: View {
             Button("Cancel", role: .cancel) {}
             Button("Disconnect", role: .destructive) { do { try iris.accounts.disconnect(iris.preferences.source); iris.providerChanged() } catch { iris.error = error.localizedDescription } }
         } message: { Text("Saved tokens are removed from this Mac. You can revoke Iris's access in your provider account as well.") }
+    }
+    private var accountControls: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                if iris.accounts.authorizing { ProgressView().controlSize(.small); Button("Cancel sign-in") { iris.accounts.cancel() } }
+                else {
+                    Button(iris.preferences.source == .openAI ? "Continue with ChatGPT" : (googleConfigured ? "Continue with Google" : "Set up Google sign-in…")) { signIn() }.buttonStyle(IrisActionStyle(primary: true))
+                    Button("Disconnect") { disconnect = true }
+                }
+            }
+            Text(iris.accounts.status).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+        }
     }
     private func signIn() {
         let provider = iris.preferences.source
